@@ -86,13 +86,19 @@
 
 ## 🤝 优选伙伴 · 特别赞助
 
-- 魔珐星云
+- 腾讯云（国际站）
 
-<img width="1500" height="397" alt="Image" src="https://github.com/user-attachments/assets/987f8c4f-53fc-40ac-9717-37231b70e47d" />
+<img width="1500" height="397" alt="Image" src="https://dscache.tencent-cloud.cn/upload/nodir/1-085dd4d3974d05c2e2e3b5fdbeb81a7a0161b763.png" />
 
-### 魔珐星云搭载自研 LAM 文生 3D 多模态大模型，打造覆盖全终端的底层具身智能基础设施，适配数字人 AI 智能体、人形机器人开发、AR/VR 交互、多终端虚实场景落地及全行业数字化服务搭建，为企业、硬件厂商与开发者提供低延迟、高并发、轻量化部署的一站式 3D 具身 AI 技术支撑。
+【腾讯云国际站】热门产品特价售卖中
+https://www.tencentcloud.com/act/pro/cps?intl_cps_key=9fe638c13ee06d545bc34e7a55704b7d
 
-注册填写邀请码：JMLAPNFDSL，免费领取 1000 积分奖励，访问魔珐星云入口：https://xingyun3d.com
+- 腾讯云（国际站）
+
+<img width="1500" height="397" alt="Image" src="https://dscache.tencent-cloud.cn/upload/nodir/%E5%9B%BD%E9%99%85%E7%AB%99%E5%A4%A7%E4%BF%83%E9%A1%B5-0251e3dcbb0bd9cbb440882c9d4d7fcc36f0690b.png" />
+
+【腾讯云国际站】众多产品大促热卖中
+https://www.tencentcloud.com/act/pro/promo?intl_cps_key=9fe638c13ee06d545bc34e7a55704b7d
 
 ## 🔰 项目概述
 
