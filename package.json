@@ -47,6 +47,7 @@
     "http-proxy-middleware": "^3.0.5",
     "i18next": "^25.8.0",
     "i18next-browser-languagedetector": "^8.2.0",
+    "iztro": "^2.5.8",
     "katex": "^0.16.47",
     "marked": "^11.1.0",
     "mermaid": "^11.17.2",
@@ -67,7 +68,8 @@
     "three": "^0.182.0",
     "three-stdlib": "^2.36.1",
     "vite-plugin-oh-my-live2d": "^0.19.3",
-    "ws": "^8.19.0"
+    "ws": "^8.19.0",
+    "lunar-typescript": "^1.8.7"
   },
   "devDependencies": {
     "@types/crypto-js": "^4.2.2",

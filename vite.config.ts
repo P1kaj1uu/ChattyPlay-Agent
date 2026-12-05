@@ -1,3 +1,4 @@
+import { createFortuneRoutes } from './src/services/fortuneApi'
 import { createImageRoutes } from './src/services/imageApi'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import { getRequestListener } from '@hono/node-server'
@@ -14,11 +15,12 @@ function concertDataPlugin(): Plugin {
   const listener = getRequestListener(createConcertRoutes().fetch)
   const model3dListener = getRequestListener(createModel3dRoutes().fetch)
   const imageListener = getRequestListener(createImageRoutes().fetch)
+  const fortuneListener = getRequestListener(createFortuneRoutes().fetch)
   const dramaListener = getRequestListener(createDramaRoutes().fetch)
   return {
     name: 'concert-live-data',
     configResolved(config) {
-      const env = { ...loadEnv(config.mode, config.envDir, 'VITE_CONCERT_'), ...loadEnv(config.mode, config.envDir, 'DRAMA_'), ...loadEnv(config.mode, config.envDir, 'ARK_'), ...loadEnv(config.mode, config.envDir, 'VITE_AI_') }
+      const env = { ...loadEnv(config.mode, config.envDir, 'VITE_CONCERT_'), ...loadEnv(config.mode, config.envDir, 'DRAMA_'), ...loadEnv(config.mode, config.envDir, 'ARK_'), ...loadEnv(config.mode, config.envDir, 'VITE_AI_'), ...loadEnv(config.mode, config.envDir, 'VITE_OPENAI_'), ...loadEnv(config.mode, config.envDir, 'OPENAI_'), ...loadEnv(config.mode, config.envDir, 'FORTUNE_') }
       for (const [key, value] of Object.entries(env)) process.env[key] ??= value
     },
     configureServer(server) {
@@ -26,12 +28,14 @@ function concertDataPlugin(): Plugin {
       server.middlewares.use('/api/drama', dramaListener)
       server.middlewares.use('/api/images', imageListener)
       server.middlewares.use('/api/model3d', model3dListener)
+      server.middlewares.use('/api/fortune', fortuneListener)
     },
     configurePreviewServer(server) {
       server.middlewares.use('/api/concert', listener)
       server.middlewares.use('/api/drama', dramaListener)
       server.middlewares.use('/api/images', imageListener)
       server.middlewares.use('/api/model3d', model3dListener)
+      server.middlewares.use('/api/fortune', fortuneListener)
     }
   }
 }

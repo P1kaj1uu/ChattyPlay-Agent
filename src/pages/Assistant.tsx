@@ -1,7 +1,7 @@
-import React, { useEffect, useState } from 'react'
+import React, { lazy, Suspense, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Button } from 'antd'
-import { MessageOutlined, PictureOutlined, VideoCameraOutlined, CodeSandboxOutlined, CrownOutlined, RobotOutlined } from '@ant-design/icons'
+import { MessageOutlined, PictureOutlined, VideoCameraOutlined, CodeSandboxOutlined, CrownOutlined, RobotOutlined, CompassOutlined } from '@ant-design/icons'
 import styled from 'styled-components'
 import { useTranslation } from 'react-i18next'
 import GPT from './GPT'
@@ -10,6 +10,8 @@ import AIDrama from './AIDrama'
 import ImageTo3D from './ImageTo3D'
 import LittlePrince from './LittlePrince'
 import WorkerAgent from './WorkerAgent'
+
+const AIFortune = lazy(() => import('./AIFortune'))
 
 const PageContainer = styled.div`
   display: grid;
@@ -65,13 +67,13 @@ const TabButton = styled(Button)<{ $active: boolean }>`
   @media (prefers-reduced-motion: reduce) { && { transition: none; } &&:active { transform: none; } }
 `
 
-type AssistantTab = 'chat' | 'image' | 'model3d' | 'drama' | 'worker' | 'prince'
+type AssistantTab = 'chat' | 'image' | 'model3d' | 'drama' | 'worker' | 'fortune' | 'prince'
 
 const Assistant: React.FC = () => {
   const { t } = useTranslation()
   const [searchParams, setSearchParams] = useSearchParams()
   const tab = searchParams.get('tab')
-  const activeTab: AssistantTab = tab === 'image' || tab === 'model3d' || tab === 'drama' || tab === 'worker' || tab === 'prince' ? tab : 'chat'
+  const activeTab: AssistantTab = tab === 'image' || tab === 'model3d' || tab === 'drama' || tab === 'worker' || tab === 'fortune' || tab === 'prince' ? tab : 'chat'
   const [visitedTabs, setVisitedTabs] = useState<AssistantTab[]>([activeTab])
 
   useEffect(() => {
@@ -88,7 +90,7 @@ const Assistant: React.FC = () => {
   }
 
   const handleTabKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    const tabs = ['chat', 'image', 'model3d', 'drama', 'worker', 'prince'] as const
+    const tabs = ['chat', 'image', 'model3d', 'drama', 'worker', 'fortune', 'prince'] as const
     const currentIndex = tabs.indexOf(activeTab)
     let nextIndex: number
     if (event.key === 'ArrowDown') nextIndex = (currentIndex + 1) % tabs.length
@@ -146,6 +148,9 @@ const Assistant: React.FC = () => {
         <TabButton id="assistant-worker-tab" role="tab" aria-selected={activeTab === 'worker'} tabIndex={activeTab === 'worker' ? 0 : -1} aria-controls="assistant-worker-panel" $active={activeTab === 'worker'} icon={<RobotOutlined />} onClick={() => setActiveTab('worker')}>
           {t('assistantWorker.title')}
         </TabButton>
+        <TabButton id="assistant-fortune-tab" role="tab" aria-selected={activeTab === 'fortune'} tabIndex={activeTab === 'fortune' ? 0 : -1} aria-controls="assistant-fortune-panel" $active={activeTab === 'fortune'} icon={<CompassOutlined />} onClick={() => setActiveTab('fortune')}>
+          {t('fortune.title')}
+        </TabButton>
         <TabButton id="assistant-prince-tab" role="tab" aria-selected={activeTab === 'prince'} tabIndex={activeTab === 'prince' ? 0 : -1} aria-controls="assistant-prince-panel" $active={activeTab === 'prince'} icon={<CrownOutlined />} onClick={() => setActiveTab('prince')}>
           {t('littlePrince.title')}
         </TabButton>
@@ -165,6 +170,9 @@ const Assistant: React.FC = () => {
       </div>
       <div id="assistant-worker-panel" role="tabpanel" aria-labelledby="assistant-worker-tab" hidden={activeTab !== 'worker'}>
         {activeTab === 'worker' && <WorkerAgent embedded />}
+      </div>
+      <div id="assistant-fortune-panel" role="tabpanel" aria-labelledby="assistant-fortune-tab" hidden={activeTab !== 'fortune'}>
+        {activeTab === 'fortune' && <Suspense fallback={<p role="status">{t('fortune.loading')}</p>}><AIFortune /></Suspense>}
       </div>
       <div id="assistant-prince-panel" role="tabpanel" aria-labelledby="assistant-prince-tab" hidden={activeTab !== 'prince'}>
         {activeTab === 'prince' && <LittlePrince />}

@@ -1,3 +1,4 @@
+import fortune from './en/fortune'
 import littlePrince from './en/littlePrince'
 import assistantWorker from './en/assistantWorker'
 import model3d from './en/model3d'
@@ -28,6 +29,7 @@ import news from './en/news'
 export default {
   translation: {
     assistantWorker,
+    fortune,
     littlePrince,
     model3d,
     nav,

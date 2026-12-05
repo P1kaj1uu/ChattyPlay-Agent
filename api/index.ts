@@ -1,3 +1,4 @@
+import { createFortuneRoutes } from '../src/services/fortuneApi.js'
 import { createDramaRoutes } from '../src/services/dramaApi.js'
 import { createImageRoutes } from '../src/services/imageApi.js'
 import { createModel3dRoutes } from '../src/services/model3dApi.js'
@@ -15,6 +16,7 @@ app.use('/*', cors())
 app.route('/api/drama', createDramaRoutes())
 app.route('/api/images', createImageRoutes())
 app.route('/api/model3d', createModel3dRoutes())
+app.route('/api/fortune', createFortuneRoutes())
 app.route('/api/concert', createConcertRoutes())
 app.route('/api/bcomic', createCartoonRoutes())
 
