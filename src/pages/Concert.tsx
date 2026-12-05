@@ -204,6 +204,7 @@ export default function Concert() {
     error: sectionError,
     loading: sectionsLoading,
     approximate,
+    backup: sectionsBackup,
     retry: retrySections
   } = useConcertSections(
     baseVenue,
@@ -486,7 +487,7 @@ export default function Concert() {
         role="status"
       >
         <span>
-          {syncing
+          {sectionsBackup ? '分区同步暂不可用 · 当前显示匹配场次的本地备份（2026-10-25）' : syncing
             ? '正在同步最新数据…'
             : source?.kind === 'snapshot'
               ? '同步暂不可用 · 当前为本地备份（2026-10-25）'

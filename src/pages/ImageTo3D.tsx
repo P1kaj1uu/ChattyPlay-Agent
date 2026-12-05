@@ -26,16 +26,15 @@ const ImageTo3D: React.FC = () => {
   const text = (key: string) => t(`model3d.${key}`)
   const hcaptchaRef = useRef<HCaptcha | null>(null)
   const captchaReady = useRef(false)
-  const captchaPromiseRef = useRef<{ finish: (token?: string, error?: string) => void } | null>(null)
+  const captchaPromiseRef = useRef<{ finish: (token?: string, error?: string) => void; execute: () => void } | null>(null)
   const verifyCaptcha = (signal: AbortSignal): Promise<string> => {
     if (signal.aborted) return Promise.reject(new CaptchaError('已取消验证'))
     const sitekey = import.meta.env.VITE_HCAPTCHA_SITE_KEY?.trim()
     if (!sitekey || sitekey.startsWith('your_')) return Promise.reject(new CaptchaError('请先配置 hCaptcha Site Key'))
-    if (!captchaReady.current || !hcaptchaRef.current) return Promise.reject(new CaptchaError('验证码正在加载，请稍后重试'))
     if (captchaPromiseRef.current) return Promise.reject(new CaptchaError('请先完成当前验证'))
     return new Promise((resolve, reject) => {
       const cancel = () => finish(undefined, '已取消验证')
-      const timeoutId = setTimeout(() => finish(undefined, '验证超时，请重试'), 120000)
+      const timeoutId = setTimeout(() => finish(undefined, captchaReady.current ? '验证超时，请重试' : '验证码加载超时，请检查网络后重试'), 120000)
       const finish = (token?: string, error?: string) => {
         if (!captchaPromiseRef.current) return
         captchaPromiseRef.current = null
@@ -43,9 +42,15 @@ const ImageTo3D: React.FC = () => {
         hcaptchaRef.current?.resetCaptcha()
         if (token) resolve(token); else reject(new CaptchaError(error || '验证失败，请重试'))
       }
-      captchaPromiseRef.current = { finish }
+      let executed = false
+      const execute = () => {
+        if (executed || !captchaReady.current || !hcaptchaRef.current) return
+        executed = true
+        try { hcaptchaRef.current.execute() } catch { finish(undefined, '验证失败，请重试') }
+      }
+      captchaPromiseRef.current = { finish, execute }
       signal.addEventListener('abort', cancel, { once: true })
-      try { hcaptchaRef.current!.execute() } catch { finish(undefined, '验证失败，请重试') }
+      execute()
     })
   }
   const [image, setImage] = useState('')
@@ -127,7 +132,10 @@ const ImageTo3D: React.FC = () => {
   }
   return <Page>
     <HCaptcha ref={hcaptchaRef} sitekey={import.meta.env.VITE_HCAPTCHA_SITE_KEY || ''} size="invisible"
-      onLoad={() => { captchaReady.current = true }}
+      onReady={() => {
+        captchaReady.current = true
+        captchaPromiseRef.current?.execute()
+      }}
       onVerify={token => captchaPromiseRef.current?.finish(token)}
       onError={() => captchaPromiseRef.current?.finish(undefined, '验证失败，请重试')}
       onExpire={() => captchaPromiseRef.current?.finish(undefined, '验证已过期，请重新验证')}

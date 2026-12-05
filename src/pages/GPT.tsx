@@ -377,15 +377,8 @@ If you need more detailed answers, please try again later or contact technical s
       setIsStreaming(false)
       setStreamingContent('')
       abortControllerRef.current = null
-      // 只清除论文参数，保留助手当前标签和其他 URL 参数。
-      if (window.location.pathname === '/gpt') {
-        setSearchParams(() => {
-          const next = new URLSearchParams(window.location.search)
-          next.delete('paper')
-          next.delete('pdf')
-          return next
-        }, { replace: true })
-      }
+      // 清除url参数
+      window.history.replaceState({}, document.title, window.location.pathname)
       scrollToBottom()
     }
 

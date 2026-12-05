@@ -3,6 +3,7 @@ import type { Catalog, Section, Venue } from '../components/concert/types'
 import {
   ConcertCatalogChanged,
   loadConcertLayout,
+  loadBackupConcertCatalog,
   type ConcertDataSource
 } from '../services/concertClient'
 
@@ -20,6 +21,7 @@ export function useConcertSections(
     key: string
     sections?: Section[]
     error?: string
+    backup?: boolean
   }>({ key: '' })
   const kind = source?.kind,
     version = source?.version,
@@ -51,13 +53,30 @@ export function useConcertSections(
           cache.current.delete(cache.current.keys().next().value!)
         setResult({ key, sections })
       })
-      .catch((error) => {
+      .catch(async (error) => {
         if (controller.signal.aborted) return
         if (error instanceof ConcertCatalogChanged) {
           setResult({ key, error: '目录已有更新，正在重新同步。' })
           refreshCatalog()
           return
         }
+        if (kind === 'live') {
+          try {
+            const backup = await loadBackupConcertCatalog(controller.signal)
+            const backupVenue = backup.catalog.venues.find(v => v.id === venueId)
+            const event = backup.catalog.events.find(e => e.venue === venueId && e.date === date)
+            const sameLayout = layout === (event?.layout || backupVenue?.defaultLayout)
+            if (!backupVenue || !sameLayout || (date && !backup.catalog.layouts?.includes(`${venueId}:${date}`)))
+              throw new Error('没有对应场次及布局的备份')
+            const sections = date
+              ? await loadConcertLayout(backup.source, venueId, date, layout, controller.signal)
+              : backupVenue.sections
+            if (!sections.length) throw new Error('备份分区为空')
+            if (!controller.signal.aborted) setResult({ key, sections, backup: true })
+            return
+          } catch { /* Keep the retry action when no matching backup is available. */ }
+        }
+        if (controller.signal.aborted) return
         setResult({
           key,
           error: '这个场次的分区暂时未能加载。请重试，或选择其他场次。'
@@ -86,6 +105,7 @@ export function useConcertSections(
       !current?.error &&
       !current?.sections &&
       !cache.current.has(key),
+    backup: current?.backup || false,
     approximate: kind === 'snapshot' && !!date && !hasBackup,
     retry
   }

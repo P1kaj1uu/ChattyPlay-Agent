@@ -243,7 +243,12 @@ export function createConcertDataService(fetcher: typeof fetch = fetch) {
   }
   async function document(reference: { url: string; sha256: string }) {
     const url = new URL(reference.url)
-    if (url.origin !== configuredUrl('VITE_CONCERT_OSS_API_URL').origin ||
+    const allowedOrigins = new Set([
+      configuredUrl('VITE_CONCERT_OSS_API_URL').origin,
+      'https://static.xingpaste.com',
+      'https://shijiao-static-cn.oss-cn-beijing.aliyuncs.com'
+    ])
+    if (!allowedOrigins.has(url.origin) ||
         !/^\/(?:releases\/[\w-]+\/catalog|catalog\/[\w-]+)\/[\w./-]+\.json$/.test(url.pathname) ||
         !/^[a-f0-9]{64}$/.test(reference.sha256))
       throw new ConcertSourceError('参考站模型资源地址无效', { stage: 'assets' })
