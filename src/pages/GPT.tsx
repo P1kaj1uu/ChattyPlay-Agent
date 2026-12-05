@@ -14,7 +14,6 @@ import {
   InfoCircleOutlined
 } from '@ant-design/icons'
 import { useTranslation } from 'react-i18next'
-import { useSearchParams } from 'react-router-dom'
 import OpenAI from 'openai'
 import { marked } from 'marked'
 import HCaptcha from '@hcaptcha/react-hcaptcha'
@@ -43,7 +42,6 @@ interface CaptchaPromise {
 }
 
 const GPT: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
-  const [, setSearchParams] = useSearchParams()
   const { t } = useTranslation()
   const [inputMessage, setInputMessage] = useState('')
   const [messages, setMessages] = useState<ChatMessage[]>([
