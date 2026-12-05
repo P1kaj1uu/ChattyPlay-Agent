@@ -1,3 +1,6 @@
+import { createImageRoutes } from './imageApi'
+import { createModel3dRoutes } from './model3dApi'
+import { createDramaRoutes } from './dramaApi'
 import { createCartoonRoutes } from './cartoonApi'
 import { serve } from '@hono/node-server'
 import { Hono } from 'hono'
@@ -118,6 +121,7 @@ const localIP = getLocalIP()
 
 // 环境判断
 const isDev = process.env.NODE_ENV !== 'production'
+for (const [key, value] of Object.entries({ ...loadEnv(isDev ? 'development' : 'production', process.cwd(), 'DRAMA_'), ...loadEnv(isDev ? 'development' : 'production', process.cwd(), 'ARK_'), ...loadEnv(isDev ? 'development' : 'production', process.cwd(), 'VITE_AI_') })) process.env[key] ??= value
 const concertEnv = loadEnv(isDev ? 'development' : 'production', process.cwd(), 'VITE_CONCERT_')
 for (const [key, value] of Object.entries(concertEnv)) process.env[key] ??= value
 const videoParseBaseURL = (process.env.VIDEO_PARSE_API_BASE_URL || loadEnv(isDev ? 'development' : 'production', process.cwd(), 'VIDEO_PARSE_').VIDEO_PARSE_API_BASE_URL || '').replace(/\/+$/, '')
@@ -136,6 +140,9 @@ app.use('/*', cors({
 // 日志中间件
 app.use('/*', logger())
 app.route('/api/concert', createConcertRoutes())
+app.route('/api/drama', createDramaRoutes())
+app.route('/api/images', createImageRoutes())
+app.route('/api/model3d', createModel3dRoutes())
 app.route('/api/bcomic', createCartoonRoutes())
 
 // 请求计时中间件

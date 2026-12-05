@@ -1,6 +1,15 @@
 export default {
+  promptTooLong: 'Keep the combined positive and negative descriptions within 1,024 characters.',
+  apiErrors: {
+    MISSING_API_KEY: 'Configure the API key on the server first.',
+    INVALID_API_KEY: 'The API key is invalid or lacks model access.',
+    RATE_LIMIT: 'Rate or concurrency limit reached. Please retry later.',
+    INVALID_INPUT: 'Check the prompt length and image dimensions.',
+    INVALID_RESPONSE: 'The provider did not return a valid image. Please retry.',
+    PROVIDER_ERROR: 'Image generation failed. Check the connection and account, or retry later.'
+  },
   title: 'Text to Photo',
-  description: 'Use Stable Diffusion API to generate beautiful images from text descriptions',
+  description: 'Put your inspiration into words and watch it take shape.',
   positivePrompt: 'Positive Prompt *',
   positivePromptDesc: ' - Describe what you want to see in the image',
   negativePrompt: 'Negative Prompt',

@@ -1,3 +1,7 @@
+import littlePrince from './en/littlePrince'
+import assistantWorker from './en/assistantWorker'
+import model3d from './en/model3d'
+import drama from './en/drama'
 import nav from './en/nav'
 import home from './en/home'
 import login from './en/login'
@@ -23,7 +27,11 @@ import news from './en/news'
 
 export default {
   translation: {
+    assistantWorker,
+    littlePrince,
+    model3d,
     nav,
+    drama,
     home,
     login,
     video,

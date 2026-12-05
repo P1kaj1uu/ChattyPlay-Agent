@@ -14,6 +14,7 @@ import {
   InfoCircleOutlined
 } from '@ant-design/icons'
 import { useTranslation } from 'react-i18next'
+import { useSearchParams } from 'react-router-dom'
 import OpenAI from 'openai'
 import { marked } from 'marked'
 import HCaptcha from '@hcaptcha/react-hcaptcha'
@@ -41,7 +42,8 @@ interface CaptchaPromise {
   timeoutId?: NodeJS.Timeout
 }
 
-const GPT: React.FC = () => {
+const GPT: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
+  const [, setSearchParams] = useSearchParams()
   const { t } = useTranslation()
   const [inputMessage, setInputMessage] = useState('')
   const [messages, setMessages] = useState<ChatMessage[]>([
@@ -286,7 +288,7 @@ const GPT: React.FC = () => {
       // 调用流式 API
       const stream = await openai.chat.completions.create(
         {
-          model: 'deepseek-v4-flash-260425',
+          model: 'deepseek-v4-1-flash-261017',
           messages: [
             {
               role: 'system',
@@ -375,8 +377,15 @@ If you need more detailed answers, please try again later or contact technical s
       setIsStreaming(false)
       setStreamingContent('')
       abortControllerRef.current = null
-      // 清除url参数
-      window.history.replaceState({}, document.title, window.location.pathname)
+      // 只清除论文参数，保留助手当前标签和其他 URL 参数。
+      if (window.location.pathname === '/gpt') {
+        setSearchParams(() => {
+          const next = new URLSearchParams(window.location.search)
+          next.delete('paper')
+          next.delete('pdf')
+          return next
+        }, { replace: true })
+      }
       scrollToBottom()
     }
 
@@ -585,9 +594,9 @@ If you need more detailed answers, please try again later or contact technical s
   }
 
   return (
-    <div className="bg-gradient-to-br from-gray-50 to-blue-50 min-h-screen p-2 md:p-4">
+    <div className={embedded ? '' : 'bg-gradient-to-br from-gray-50 to-blue-50 min-h-screen p-2 md:p-4'}>
       {/* 主聊天区域 */}
-      <div className="mx-auto max-w-5xl bg-white rounded-xl md:rounded-2xl shadow-xl overflow-hidden h-[calc(100vh-16px)] md:h-auto flex flex-col">
+      <div className={`mx-auto ${embedded ? 'max-w-full' : 'max-w-5xl'} bg-white rounded-xl md:rounded-2xl shadow-xl overflow-hidden h-[calc(100vh-16px)] md:h-auto flex flex-col`}>
         {/* 头部 */}
         <div className="p-3 md:p-4 border-b bg-gradient-to-r from-blue-500 to-indigo-500 flex-shrink-0">
           <div className="flex items-center justify-between">

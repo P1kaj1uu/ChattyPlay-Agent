@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
 import { Card, Row, Col, Typography, Modal, Spin, message, Tag, Button, Input, Badge, Divider, Tooltip, Form } from 'antd'
 import {
   GithubOutlined,
@@ -15,6 +15,7 @@ import {
   FileProtectOutlined,
 } from '@ant-design/icons'
 import { useTranslation } from 'react-i18next'
+import WelcomeFireworks from '@/components/about/WelcomeFireworks'
 import styled, { keyframes } from 'styled-components'
 import { meImage, payImage, wxImage } from '@/utils/images'
 
@@ -25,6 +26,11 @@ const { useForm } = Form
 const float = keyframes`
   0%, 100% { transform: translateY(0px); }
   50% { transform: translateY(-10px); }
+`
+
+const avatarHint = keyframes`
+  0%, 8%, 45%, 100% { opacity: 0; transform: translateY(6px) scale(0.95); }
+  14%, 38% { opacity: 1; transform: translateY(0) scale(1); }
 `
 
 const slideUp = keyframes`
@@ -113,6 +119,11 @@ const ProfileCard = styled(Card)`
   }
 
   .profile-avatar {
+    border: 0;
+    appearance: none;
+    position: relative;
+    text-decoration: none;
+    cursor: pointer;
     width: 120px;
     height: 120px;
     border-radius: 50%;
@@ -123,6 +134,75 @@ const ProfileCard = styled(Card)`
     background: linear-gradient(135deg, #667eea, #764ba2);
     padding: 4px;
     animation: ${float} 3s ease-in-out infinite;
+
+    &:focus-visible {
+      outline: 3px solid #667eea;
+      outline-offset: 5px;
+    }
+
+    .avatar-hint {
+      position: absolute;
+      bottom: calc(100% + 12px);
+      right: -96px;
+      z-index: 1;
+      padding: 8px 14px;
+      border: 1px solid rgba(167, 139, 250, 0.35);
+      border-radius: 18px;
+      background: linear-gradient(135deg, #fffaf5, #f5f0ff);
+      color: #764ba2;
+      font-family: 'STXingkai', 'Xingkai SC', 'Kaiti SC', 'KaiTi', 'Georgia', serif;
+      font-size: 16px;
+      font-weight: 800;
+      font-style: italic;
+      letter-spacing: 0.06em;
+      white-space: nowrap;
+      pointer-events: none;
+      box-shadow: 0 4px 12px rgba(118, 75, 162, 0.2);
+      opacity: 0;
+      animation: ${avatarHint} 6s ease-in-out infinite;
+
+      &::after {
+        content: '';
+        position: absolute;
+        right: 108px;
+        bottom: -6px;
+        width: 10px;
+        height: 10px;
+        background: #f5f0ff;
+        border-right: 1px solid rgba(167, 139, 250, 0.35);
+        border-bottom: 1px solid rgba(167, 139, 250, 0.35);
+        transform: rotate(45deg);
+      }
+
+      strong {
+        font-weight: 900;
+      }
+
+      .avatar-hint-text {
+        display: inline-block;
+        background: linear-gradient(110deg, #7c3aed 0%, #be185d 55%, #b45309 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        filter: drop-shadow(0 2px 5px rgba(190, 24, 93, 0.18));
+      }
+    }
+
+    &:hover .avatar-hint,
+    &:focus-visible .avatar-hint {
+      animation: none;
+      opacity: 1;
+      transform: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+
+      .avatar-hint {
+        animation: none;
+        opacity: 1;
+      }
+    }
     
     img {
       border-radius: 50%;
@@ -566,6 +646,8 @@ const StatItem = styled.div`
 
 const About: React.FC = () => {
   const { t } = useTranslation()
+  const [fireworksId, setFireworksId] = useState(0)
+  const closeFireworks = useCallback(() => setFireworksId(0), [])
   const technologies = ['Vue', 'React', 'TypeScript', 'JavaScript', 'Node.js', 'Java', 'Kotlin', 'Python', 'MySQL', 'Docker', 'Nginx']
 
   const [isModalVisible, setIsModalVisible] = useState(false)
@@ -730,6 +812,7 @@ const About: React.FC = () => {
 
   return (
     <PageContainer>
+      {fireworksId > 0 && <WelcomeFireworks key={fireworksId} onClose={closeFireworks} />}
       <SectionTitle>
         {t('about.title')}
       </SectionTitle>
@@ -739,13 +822,18 @@ const About: React.FC = () => {
         {/* 第一列：个人信息 */}
         <Col xs={24} md={8} lg={7}>
           <ProfileCard>
-            <div className="profile-avatar">
+            <button type="button" className="profile-avatar" onClick={() => setFireworksId(previous => previous + 1)} aria-label={t('about.avatarLinkLabel')}>
+              <span className="avatar-hint" aria-hidden="true">
+                <span className="avatar-hint-text">
+                  {t('about.avatarHintIntro')}<strong>{t('about.avatarHint')}</strong>
+                </span>
+              </span>
               <img
                 src={meImage}
                 alt="My Logo"
                 style={{ width: '112px', height: '112px', borderRadius: '50%', objectFit: 'cover' }}
               />
-            </div>
+            </button>
             <Title level={4} style={{ marginBottom: 8, color: '#1a1a2e' }}>
               {t('about.name')}
             </Title>

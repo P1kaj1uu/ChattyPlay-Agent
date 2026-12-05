@@ -1,5 +1,10 @@
 export default {
   title: 'About Me (Looking for referrals~)',
+  avatarHintIntro: 'Click the avatar to learn more, ',
+  avatarHint: 'Unlock a surprise',
+  fireworksWelcome: '不见水星记 welcomes you～',
+  closeFireworks: 'Close fireworks',
+  avatarLinkLabel: 'Click the avatar for fireworks',
   role: 'A full-stack technology enthusiast',
   name: '0x3f',
   description: 'The ultimate invincible super explosive tyrannosaurus warrior',

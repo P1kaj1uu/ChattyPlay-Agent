@@ -1,5 +1,10 @@
 const about = {
   title: '关于我（求内推～）',
+  avatarHintIntro: '点击头像了解更多，',
+  avatarHint: '解锁隐藏彩蛋',
+  fireworksWelcome: '不见水星记欢迎您的到来～',
+  closeFireworks: '关闭烟花秀',
+  avatarLinkLabel: '点击头像，开启烟花秀',
   role: '一名全栈技术的爱好者',
   name: '不见水星记（研二',
   description: '宇宙终极无敌超级爆炸究极飞天帅比暴龙战士',

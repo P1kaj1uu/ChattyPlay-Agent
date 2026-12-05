@@ -1,3 +1,6 @@
+import { createDramaRoutes } from '../src/services/dramaApi.js'
+import { createImageRoutes } from '../src/services/imageApi.js'
+import { createModel3dRoutes } from '../src/services/model3dApi.js'
 import { createCartoonRoutes } from '../src/services/cartoonApi.js'
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
@@ -9,6 +12,9 @@ const videoParseBaseURL = (process.env.VIDEO_PARSE_API_BASE_URL || '').replace(/
 
 // CORS
 app.use('/*', cors())
+app.route('/api/drama', createDramaRoutes())
+app.route('/api/images', createImageRoutes())
+app.route('/api/model3d', createModel3dRoutes())
 app.route('/api/concert', createConcertRoutes())
 app.route('/api/bcomic', createCartoonRoutes())
 

@@ -1,6 +1,6 @@
 const nav = {
   home: 'Home',
-  chatgpt: 'ChatGPT',
+  chatgpt: 'Assistant',
   video: 'Media',
   music: 'Music',
   cartoon: 'Cartoon',

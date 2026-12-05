@@ -1,6 +1,15 @@
 export default {
+  promptTooLong: '正面与负面提示词合计请控制在 1024 个字符以内。',
+  apiErrors: {
+    MISSING_API_KEY: '请在服务端配置 API Key 后再试。',
+    INVALID_API_KEY: '密钥无效或没有模型调用权限。',
+    RATE_LIMIT: '请求频率或并发受限，请稍后重试。',
+    INVALID_INPUT: '请检查提示词长度和图片尺寸。',
+    INVALID_RESPONSE: '接口没有返回有效图片，请重试。',
+    PROVIDER_ERROR: '图片生成请求失败，请检查网络、账户状态或稍后重试。'
+  },
   title: '文字转图',
-  description: '使用 Stable Diffusion API 根据文本描述生成精美的图像',
+  description: '写下你的灵感，让想象跃然眼前。',
   positivePrompt: '正面提示词 (Prompt) *',
   positivePromptDesc: ' - 描述您想要在图像中看到的内容',
   negativePrompt: '负面提示词 (Negative Prompt)',

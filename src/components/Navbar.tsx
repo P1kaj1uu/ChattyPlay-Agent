@@ -3,7 +3,7 @@ import { Menu, Button, Drawer, message, Dropdown, Avatar } from 'antd'
 import type { MenuProps } from 'antd'
 import {
   HomeOutlined,
-  MessageOutlined,
+  RobotOutlined,
   VideoCameraOutlined,
   BookOutlined,
   UserOutlined,
@@ -12,7 +12,6 @@ import {
   ReadOutlined,
   GoldOutlined,
   AndroidOutlined,
-  RobotOutlined,
   NodeIndexOutlined,
   NotificationOutlined
 } from '@ant-design/icons'
@@ -209,10 +208,8 @@ const Navbar: React.FC = () => {
     { key: '/goofish', label: t('nav.goofish'), icon: <AndroidOutlined /> },
     { key: '/video', label: t('nav.video'), icon: <VideoCameraOutlined /> },
     { key: '/gold', label: t('nav.gold'), icon: <GoldOutlined /> },
-    { key: '/gpt', label: t('nav.chatgpt'), icon: <MessageOutlined /> },
+    { key: '/gpt', label: t('nav.chatgpt'), icon: <RobotOutlined /> },
     { key: '/markmap', label: t('nav.aimarkmap'), icon: <NodeIndexOutlined /> },
-    // 如果是移动端，不显示监工菜单项
-    ...(isMobile ? [] : [{ key: '/worker', label: t('nav.worker'), icon: <RobotOutlined /> }]),
     { key: '/concert', label: t('nav.concert'), icon: <IoMicOutline /> },
     { key: '/news', label: t('nav.news'), icon: <NotificationOutlined /> },
     { key: '/about', label: t('nav.about'), icon: <UserOutlined /> }

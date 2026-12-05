@@ -7,14 +7,13 @@ import zhCN from 'antd/locale/zh_CN'
 import NProgress from 'nprogress'
 import Home from './pages/Home'
 import Login from './pages/Login'
-import GPT from './pages/GPT'
+import Assistant from './pages/Assistant'
 import Video from './pages/Video'
 import Cartoon from './pages/Cartoon'
 import CartoonDetail from './pages/CartoonDetail'
 import CartoonChapter from './pages/CartoonChapter'
 import Gold from './pages/Gold'
 import Trans from './pages/Trans'
-import TextToPhoto from './pages/TextToPhoto'
 import Help from './pages/Help'
 import About from './pages/About'
 import PaperListPage from './pages/PaperListPage'
@@ -203,7 +202,7 @@ const AppContent: React.FC = () => {
       }}>
         <Routes>
           <Route path="/home" element={<Home />} />
-          <Route path="/gpt" element={<GPT />} />
+          <Route path="/gpt" element={<Assistant />} />
           <Route path="/video" element={<Video />} />
           <Route path="/music" element={<Navigate to="/video?tab=music" replace />} />
           <Route path="/cartoon" element={<Cartoon />} />
@@ -211,7 +210,6 @@ const AppContent: React.FC = () => {
           <Route path="/cartoon/chapter/:comicId" element={<CartoonChapter />} />
           <Route path="/gold" element={<Gold />} />
           <Route path="/trans" element={<Trans />} />
-          <Route path="/text-to-photo" element={<TextToPhoto />} />
           <Route path="/help" element={<Help />} />
           <Route path="/news" element={<News />} />
           <Route path="/about" element={<About />} />

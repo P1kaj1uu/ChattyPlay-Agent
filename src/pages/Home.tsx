@@ -233,7 +233,7 @@ const Home: React.FC = () => {
       title: t('home.features.textToPhoto.title'),
       description: t('home.features.textToPhoto.description'),
       icon: <PictureOutlined />,
-      path: '/text-to-photo'
+      path: '/gpt?tab=image'
     },
     {
       title: t('home.features.trans.title'),
