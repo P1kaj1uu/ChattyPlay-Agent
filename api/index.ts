@@ -706,7 +706,10 @@ app.get('/api/auth/me', async (c) => {
 })
 
 // 简单的健康检查
-app.get('/api/health', (c) => c.json({ status: 'ok' }))
+app.get('/api/health', (c) => {
+  c.header('X-API-Revision', 'ssh-native-export-v2')
+  return c.json({ status: 'ok' })
+})
 
 // Vercel Cron 定期唤醒常驻的 Hugging Face 闲鱼后端
 app.get('/api/goofish-health', async (c) => {
@@ -1243,7 +1246,6 @@ const sshEndpoint = createSshServer({
   },
 })
 
-if (process.env.VERCEL) sshEndpoint.server.listen(0, '127.0.0.1')
-
+// Vercel owns the listener. Binding here interferes with its production adapter.
 export { app }
 export default sshEndpoint.server

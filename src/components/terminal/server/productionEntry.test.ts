@@ -36,12 +36,18 @@ test('compiled production API starts under native Node ESM without tsx resolutio
     symlinkSync(join(root, 'node_modules'), join(dir, 'node_modules'), 'dir');
     emit(join(root, 'api/index.ts'));
     writeFileSync(join(dir, 'check.mjs'), `
-      import server from './api/index.js';
-      if (!server.listening) await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+      import http from 'node:http';
+      const originalListen = http.Server.prototype.listen;
+      let listenCalls = 0;
+      http.Server.prototype.listen = function () { listenCalls++; return this; };
+      const { default: server } = await import('./api/index.js');
+      http.Server.prototype.listen = originalListen;
+      if (listenCalls !== 0) throw new Error('Vercel imports must not bind a listener; the platform owns the port');
+      await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
       const base = 'http://127.0.0.1:' + server.address().port;
       try {
         const response = await fetch(base + '/api/health');
-        if (response.status !== 200 || (await response.json()).status !== 'ok') throw new Error('Production health failed');
+        if (response.status !== 200 || response.headers.get('x-api-revision') !== 'ssh-native-export-v2' || (await response.json()).status !== 'ok') throw new Error('Production health failed');
         console.log('PRODUCTION_API_OK');
       } finally { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
     `);
