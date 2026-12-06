@@ -1,7 +1,7 @@
 import React, { lazy, Suspense, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Button } from 'antd'
-import { MessageOutlined, PictureOutlined, VideoCameraOutlined, CodeSandboxOutlined, CrownOutlined, RobotOutlined, CompassOutlined } from '@ant-design/icons'
+import { MessageOutlined, PictureOutlined, VideoCameraOutlined, CodeSandboxOutlined, CrownOutlined, RobotOutlined, CompassOutlined, CodeOutlined } from '@ant-design/icons'
 import styled from 'styled-components'
 import { useTranslation } from 'react-i18next'
 import GPT from './GPT'
@@ -11,6 +11,7 @@ import ImageTo3D from './ImageTo3D'
 import LittlePrince from './LittlePrince'
 import WorkerAgent from './WorkerAgent'
 
+const Terminal = lazy(() => import('./Terminal'))
 const AIFortune = lazy(() => import('./AIFortune'))
 
 const PageContainer = styled.div`
@@ -67,13 +68,13 @@ const TabButton = styled(Button)<{ $active: boolean }>`
   @media (prefers-reduced-motion: reduce) { && { transition: none; } &&:active { transform: none; } }
 `
 
-type AssistantTab = 'chat' | 'image' | 'model3d' | 'drama' | 'worker' | 'fortune' | 'prince'
+type AssistantTab = 'chat' | 'terminal' | 'image' | 'model3d' | 'drama' | 'worker' | 'fortune' | 'prince'
 
 const Assistant: React.FC = () => {
   const { t } = useTranslation()
   const [searchParams, setSearchParams] = useSearchParams()
   const tab = searchParams.get('tab')
-  const activeTab: AssistantTab = tab === 'image' || tab === 'model3d' || tab === 'drama' || tab === 'worker' || tab === 'fortune' || tab === 'prince' ? tab : 'chat'
+  const activeTab: AssistantTab = tab === 'terminal' || tab === 'image' || tab === 'model3d' || tab === 'drama' || tab === 'worker' || tab === 'fortune' || tab === 'prince' ? tab : 'chat'
   const [visitedTabs, setVisitedTabs] = useState<AssistantTab[]>([activeTab])
 
   useEffect(() => {
@@ -90,7 +91,7 @@ const Assistant: React.FC = () => {
   }
 
   const handleTabKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    const tabs = ['chat', 'image', 'model3d', 'drama', 'worker', 'fortune', 'prince'] as const
+    const tabs = ['chat', 'terminal', 'image', 'model3d', 'drama', 'worker', 'fortune', 'prince'] as const
     const currentIndex = tabs.indexOf(activeTab)
     let nextIndex: number
     if (event.key === 'ArrowDown') nextIndex = (currentIndex + 1) % tabs.length
@@ -117,6 +118,9 @@ const Assistant: React.FC = () => {
           onClick={() => setActiveTab('chat')}
         >
           {t('gpt.title')}
+        </TabButton>
+        <TabButton id="assistant-terminal-tab" role="tab" aria-selected={activeTab === 'terminal'} tabIndex={activeTab === 'terminal' ? 0 : -1} aria-controls="assistant-terminal-panel" $active={activeTab === 'terminal'} icon={<CodeOutlined />} onClick={() => setActiveTab('terminal')}>
+          {t(import.meta.env.DEV ? 'terminal.title' : 'terminal.sshTitle')}
         </TabButton>
         <TabButton
           id="assistant-image-tab"
@@ -158,6 +162,9 @@ const Assistant: React.FC = () => {
 
       <div id="assistant-chat-panel" role="tabpanel" aria-labelledby="assistant-chat-tab" hidden={activeTab !== 'chat'}>
         {(activeTab === 'chat' || visitedTabs.includes('chat')) && <GPT embedded />}
+      </div>
+      <div id="assistant-terminal-panel" role="tabpanel" aria-labelledby="assistant-terminal-tab" hidden={activeTab !== 'terminal'}>
+        {(activeTab === 'terminal' || visitedTabs.includes('terminal')) && <Suspense fallback={<p role="status">{t('terminal.loading')}</p>}><Terminal /></Suspense>}
       </div>
       <div id="assistant-image-panel" role="tabpanel" aria-labelledby="assistant-image-tab" hidden={activeTab !== 'image'}>
         {activeTab === 'image' && <TextToPhoto embedded />}

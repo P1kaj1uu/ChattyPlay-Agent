@@ -1,3 +1,9 @@
+import { getRequestListener } from '@hono/node-server'
+import ssh2 from '../src/components/terminal/server/vendor/ssh2.cjs'
+import { createSshServer } from '../src/components/terminal/server/sshServer.js'
+import { sshSigningSecret } from '../src/components/terminal/server/sshSecurity.js'
+import { resolveSshTarget } from '../src/components/terminal/server/sshTarget.js'
+import { createTerminalRoutes } from '../src/services/terminalApi.js'
 import { createFortuneRoutes } from '../src/services/fortuneApi.js'
 import { createDramaRoutes } from '../src/services/dramaApi.js'
 import { createImageRoutes } from '../src/services/imageApi.js'
@@ -13,6 +19,8 @@ const videoParseBaseURL = (process.env.VIDEO_PARSE_API_BASE_URL || '').replace(/
 
 // CORS
 app.use('/*', cors())
+app.route('/api/terminal', createTerminalRoutes())
+app.get('/api/terminal-ssh', c => c.json({ error: 'WebSocket upgrade required' }, 426))
 app.route('/api/drama', createDramaRoutes())
 app.route('/api/images', createImageRoutes())
 app.route('/api/model3d', createModel3dRoutes())
@@ -1214,4 +1222,26 @@ app.get('/api/latex/health', async (c) => {
   }
 })
 
-export default app
+// One Vercel entry handles both Hono HTTP routes and SSH WebSocket upgrades.
+const httpListener = getRequestListener(app.fetch)
+const sshEndpoint = createSshServer({
+  secret: sshSigningSecret(JWT_SECRET),
+  paths: ['/api/terminal-ssh', '/api/index.ts'],
+  allowOrigin: origin => {
+    try { return (process.env.JWT_SECRET || '').length >= 32 && new URL(origin).protocol === 'https:' } catch { return false }
+  },
+  resolveTarget: resolveSshTarget,
+  createClient: () => new ssh2.Client(),
+  maxDurationMs: 285000,
+  requestListener: (request, response) => {
+    // Vercel terminates TLS before forwarding the Node HTTP request.
+    // Preserve HTTPS for Hono's same-origin checks and WSS URL generation.
+    if (process.env.VERCEL && request.url?.startsWith('/') && request.headers.host) {
+      request.url = `https://${request.headers.host}${request.url}`
+    }
+    void httpListener(request, response)
+  },
+})
+
+export { app }
+export default sshEndpoint.server

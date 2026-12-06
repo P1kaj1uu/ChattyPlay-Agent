@@ -1,3 +1,4 @@
+import terminal from './en/terminal'
 import fortune from './en/fortune'
 import littlePrince from './en/littlePrince'
 import assistantWorker from './en/assistantWorker'
@@ -28,6 +29,7 @@ import news from './en/news'
 
 export default {
   translation: {
+    terminal,
     assistantWorker,
     fortune,
     littlePrince,

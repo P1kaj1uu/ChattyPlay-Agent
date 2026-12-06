@@ -1,8 +1,8 @@
 {
   "functions": {
     "api/index.ts": {
-      "maxDuration": 60,
-      "includeFiles": "node_modules/@jitl/quickjs-wasmfile-release-sync/dist/**"
+      "maxDuration": 300,
+      "includeFiles": "{node_modules/@jitl/quickjs-wasmfile-release-sync/dist/**,src/components/terminal/server/vendor/**}"
     }
   },
   "headers": [
@@ -45,5 +45,6 @@
       "source": "/(.*)",
       "destination": "/index.html"
     }
-  ]
+  ],
+  "fluid": true
 }

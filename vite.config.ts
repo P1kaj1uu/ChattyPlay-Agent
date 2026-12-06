@@ -1,3 +1,4 @@
+import { createTerminalRoutes } from './src/services/terminalApi'
 import { createFortuneRoutes } from './src/services/fortuneApi'
 import { createImageRoutes } from './src/services/imageApi'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
@@ -16,14 +17,16 @@ function concertDataPlugin(): Plugin {
   const model3dListener = getRequestListener(createModel3dRoutes().fetch)
   const imageListener = getRequestListener(createImageRoutes().fetch)
   const fortuneListener = getRequestListener(createFortuneRoutes().fetch)
+  const terminalListener = getRequestListener(createTerminalRoutes().fetch)
   const dramaListener = getRequestListener(createDramaRoutes().fetch)
   return {
     name: 'concert-live-data',
     configResolved(config) {
-      const env = { ...loadEnv(config.mode, config.envDir, 'VITE_CONCERT_'), ...loadEnv(config.mode, config.envDir, 'DRAMA_'), ...loadEnv(config.mode, config.envDir, 'ARK_'), ...loadEnv(config.mode, config.envDir, 'VITE_AI_'), ...loadEnv(config.mode, config.envDir, 'VITE_OPENAI_'), ...loadEnv(config.mode, config.envDir, 'OPENAI_'), ...loadEnv(config.mode, config.envDir, 'FORTUNE_') }
+      const env = { ...loadEnv(config.mode, config.envDir, 'VITE_CONCERT_'), ...loadEnv(config.mode, config.envDir, 'DRAMA_'), ...loadEnv(config.mode, config.envDir, 'ARK_'), ...loadEnv(config.mode, config.envDir, 'VITE_AI_'), ...loadEnv(config.mode, config.envDir, 'VITE_OPENAI_'), ...loadEnv(config.mode, config.envDir, 'OPENAI_'), ...loadEnv(config.mode, config.envDir, 'FORTUNE_'), ...loadEnv(config.mode, config.envDir, 'TERMINAL_SSH_'), ...loadEnv(config.mode, config.envDir, 'JWT_') }
       for (const [key, value] of Object.entries(env)) process.env[key] ??= value
     },
     configureServer(server) {
+      server.middlewares.use('/api/terminal', terminalListener)
       server.middlewares.use('/api/concert', listener)
       server.middlewares.use('/api/drama', dramaListener)
       server.middlewares.use('/api/images', imageListener)
@@ -31,6 +34,7 @@ function concertDataPlugin(): Plugin {
       server.middlewares.use('/api/fortune', fortuneListener)
     },
     configurePreviewServer(server) {
+      server.middlewares.use('/api/terminal', terminalListener)
       server.middlewares.use('/api/concert', listener)
       server.middlewares.use('/api/drama', dramaListener)
       server.middlewares.use('/api/images', imageListener)
@@ -57,6 +61,25 @@ function honoServerPlugin() {
         serverProcess.kill()
         console.log('\x1b[33m%s\x1b[0m', 'Hono Proxy Server stopped')
       }
+    }
+  }
+}
+
+// Run the terminal separately so the public API never exposes a local shell.
+function terminalServerPlugin(): Plugin {
+  return {
+    name: 'local-terminal',
+    configureServer(server) {
+      const child = spawn(process.execPath, ['--import', 'tsx', 'src/components/terminal/server/index.ts'], {
+        cwd: __dirname,
+        env: { ...process.env, PORT: '5174' },
+        stdio: 'inherit'
+      })
+      child.on('error', error => console.warn('Terminal service:', error.message))
+      const stop = () => { child.kill() }
+      server.httpServer?.once('close', stop)
+      process.once('exit', stop)
+      child.once('exit', () => { process.removeListener('exit', stop) })
     }
   }
 }
@@ -103,7 +126,7 @@ export default defineConfig({
       }
     }
   },
-  plugins: [react(), concertDataPlugin(), honoServerPlugin(), copyHtaccessPlugin()],
+  plugins: [react(), terminalServerPlugin(), concertDataPlugin(), honoServerPlugin(), copyHtaccessPlugin()],
   server: {
     host: '0.0.0.0', // 允许真机通过局域网 IP 访问
     port: 3000,
