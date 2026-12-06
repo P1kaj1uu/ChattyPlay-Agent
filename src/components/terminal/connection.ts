@@ -11,8 +11,12 @@ export async function openTerminalConnection(signal: AbortSignal, ssh?: SshCrede
     method: sshTerminal ? 'POST' : 'GET',
     headers: sshTerminal ? { Authorization: `Bearer ${getToken() || ''}` } : {}, signal,
   });
-  const session = await response.json();
-  if (!response.ok) throw new Error(session.error || 'terminal.connectionFailed');
+  const session = await response.json().catch(() => null);
+  if (!response.ok || !session) {
+    const key = typeof session?.error === 'string' && /^terminal\.[a-zA-Z]+$/.test(session.error) ? session.error
+      : sshTerminal ? (response.status >= 500 ? 'terminal.sshServiceUnavailable' : response.status === 401 || response.status === 403 ? 'terminal.loginRequired' : 'terminal.sshFailed') : 'terminal.connectionFailed';
+    throw new Error(key);
+  }
   signal.throwIfAborted();
   if (sshTerminal) {
     if (!ssh) throw new Error('terminal.sshConnectFirst');

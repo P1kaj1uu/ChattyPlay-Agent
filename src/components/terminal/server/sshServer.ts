@@ -4,8 +4,8 @@ import { EventEmitter } from 'node:events';
 import type { Duplex } from 'node:stream';
 import { StringDecoder } from 'node:string_decoder';
 import { WebSocketServer, WebSocket } from 'ws';
-import { readSshTicket } from './sshSecurity';
-import { parseMessage } from './protocol';
+import { readSshTicket } from './sshSecurity.js';
+import { parseMessage } from './protocol.js';
 
 export interface SshChannel extends Duplex { setWindow(rows: number, cols: number, height: number, width: number): void; stderr: Duplex }
 export interface SshClient extends EventEmitter {

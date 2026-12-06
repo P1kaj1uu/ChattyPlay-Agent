@@ -96,5 +96,7 @@ export default {
   "sshTrustTitle": "首次连接此服务器",
   "sshTrustDescription": "将连接到 {{host}}:{{port}}。确认这是你要连接的服务器后继续；后续会自动校验服务器身份。",
   "sshTrustConnect": "确认连接",
-  "sshTrustCancel": "取消"
+  "sshTrustCancel": "取消",
+  "sshServiceUnavailable": "SSH 后端服务暂不可用，请管理员检查 Vercel 函数部署日志。",
+  "sshTransportFailed": "未能建立本站 SSH WebSocket 连接，请检查 Vercel 部署、网络或请求限流。"
 }

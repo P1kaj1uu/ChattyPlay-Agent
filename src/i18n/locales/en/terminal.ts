@@ -97,5 +97,7 @@ export default {
   "sshTrustTitle": "First connection to this server",
   "sshTrustDescription": "Connect to {{host}}:{{port}}? Continue after confirming this is your server. Its identity will be checked automatically on future connections.",
   "sshTrustConnect": "Connect",
-  "sshTrustCancel": "Cancel"
+  "sshTrustCancel": "Cancel",
+  "sshServiceUnavailable": "The SSH backend is unavailable. Ask the administrator to check the Vercel function logs.",
+  "sshTransportFailed": "Could not establish the site’s SSH WebSocket connection. Check the Vercel deployment, network or rate limits."
 }

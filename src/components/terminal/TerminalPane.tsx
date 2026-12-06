@@ -68,6 +68,7 @@ export default function TerminalPane({
     let ws: WebSocket | undefined;
     let disposed = false;
     let exited = false;
+    let transportOpened = false;
     let confirmation: ReturnType<typeof Modal.confirm> | undefined;
     let release = () => {};
     const controller = new AbortController();
@@ -129,6 +130,7 @@ export default function TerminalPane({
           };
         ws = new WebSocket(connection.websocketUrl);
         ws.onopen = () => {
+          transportOpened = true;
           if (connection.authenticate) ws?.send(JSON.stringify(connection.authenticate));
           else { onStatus(session.id, "connected"); resize(); terminal.focus(); }
         };
@@ -175,9 +177,9 @@ export default function TerminalPane({
           if (!disposed && !exited) onStatus(session.id, "disconnected");
         };
         ws.onerror = () => {
-          terminal.writeln(
-            `\r\n\x1b[31m${translate.current(sshTerminal ? "terminal.sshFailed" : "terminal.connectionFailed")}\x1b[0m`,
-          );
+          const key = sshTerminal ? (transportOpened ? 'terminal.sshFailed' : 'terminal.sshTransportFailed') : 'terminal.connectionFailed';
+          terminal.writeln(`\r\n\x1b[31m${translate.current(key)}\x1b[0m`);
+          onNotice(key); exited = true; onStatus(session.id, 'failed');
         };
       })
       .catch((error: unknown) => {

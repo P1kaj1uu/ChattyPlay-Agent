@@ -1,5 +1,5 @@
 import { createServer } from "node:http";
-import { terminalConfig } from "./platform";
+import { terminalConfig } from "./platform.js";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { WebSocketServer, WebSocket } from "ws";
 import { createRequire } from "node:module";
@@ -30,7 +30,7 @@ try {
   );
   process.exit(1);
 }
-import { parseMessage } from "./protocol";
+import { parseMessage } from "./protocol.js";
 
 const port = Number(process.env.PORT || 5174);
 const config = terminalConfig();

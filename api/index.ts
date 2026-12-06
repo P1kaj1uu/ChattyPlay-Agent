@@ -1243,5 +1243,7 @@ const sshEndpoint = createSshServer({
   },
 })
 
+if (process.env.VERCEL) sshEndpoint.server.listen(0, '127.0.0.1')
+
 export { app }
 export default sshEndpoint.server
