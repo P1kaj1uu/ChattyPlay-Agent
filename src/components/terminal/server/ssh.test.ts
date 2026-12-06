@@ -23,7 +23,7 @@ test('Vercel SSH API signs tickets without receiving SSH secrets or allocating s
     const value = await response.json();
     assert.equal(value.websocketUrl, 'wss://app.test/api/terminal-ssh');
     assert.ok(value.ticket);
-    assert.deepEqual(Object.keys(value).sort(), ['ticket', 'websocketUrl']);
+    assert.deepEqual(Object.keys(value).sort(), ['httpCapability', 'ticket', 'websocketUrl']);
     process.env.JWT_SECRET = 'weak';
     assert.equal((await app.request(origin + '/session', { method: 'POST' })).status, 503);
   } finally {

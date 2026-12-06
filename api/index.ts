@@ -19,7 +19,7 @@ const videoParseBaseURL = (process.env.VIDEO_PARSE_API_BASE_URL || '').replace(/
 
 // CORS
 app.use('/*', cors())
-app.route('/api/terminal', createTerminalRoutes())
+app.route('/api/terminal', createTerminalRoutes({ connect: (socket, origin) => sshEndpoint.connect(socket, origin) }))
 app.get('/api/terminal-ssh', c => c.json({ error: 'WebSocket upgrade required' }, 426))
 app.route('/api/drama', createDramaRoutes())
 app.route('/api/images', createImageRoutes())
@@ -1247,5 +1247,6 @@ const sshEndpoint = createSshServer({
 })
 
 // Vercel owns the listener. Binding here interferes with its production adapter.
+export const config = { supportsResponseStreaming: true }
 export { app }
 export default sshEndpoint.server

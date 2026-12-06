@@ -98,5 +98,8 @@ export default {
   "sshTrustConnect": "确认连接",
   "sshTrustCancel": "取消",
   "sshServiceUnavailable": "SSH 后端服务暂不可用，请管理员检查 Vercel 函数部署日志。",
-  "sshTransportFailed": "未能建立本站 SSH WebSocket 连接，请检查 Vercel 部署、网络或请求限流。"
+  "sshTransportFailed": "未能建立本站 SSH WebSocket 连接，请检查 Vercel 部署、网络或请求限流。",
+  "sshHttpFallback": "WebSocket 未建立，正在切换 HTTPS 备用通道…",
+  "sshHttpNotConfigured": "HTTPS 备用通道需要配置项目现有的 UPSTASH_REDIS_REST_URL 和 UPSTASH_REDIS_REST_TOKEN。",
+  "sshHttpUnavailable": "HTTPS 终端通道中断或输入队列不可用，请重新连接。"
 }

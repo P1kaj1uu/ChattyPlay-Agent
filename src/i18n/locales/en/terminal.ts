@@ -99,5 +99,8 @@ export default {
   "sshTrustConnect": "Connect",
   "sshTrustCancel": "Cancel",
   "sshServiceUnavailable": "The SSH backend is unavailable. Ask the administrator to check the Vercel function logs.",
-  "sshTransportFailed": "Could not establish the site’s SSH WebSocket connection. Check the Vercel deployment, network or rate limits."
+  "sshTransportFailed": "Could not establish the site’s SSH WebSocket connection. Check the Vercel deployment, network or rate limits.",
+  "sshHttpFallback": "WebSocket unavailable. Switching to the HTTPS fallback…",
+  "sshHttpNotConfigured": "The HTTPS fallback needs the project’s UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN settings.",
+  "sshHttpUnavailable": "The HTTPS terminal channel or input queue is unavailable. Reconnect to continue."
 }

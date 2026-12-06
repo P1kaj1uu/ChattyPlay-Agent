@@ -7,6 +7,10 @@ import { WebSocketServer, WebSocket } from 'ws';
 import { readSshTicket } from './sshSecurity.js';
 import { parseMessage } from './protocol.js';
 
+export interface SshSocket extends EventEmitter {
+  readyState: number; bufferedAmount: number;
+  send(data: string): void; close(): void; terminate(): void; ping(): void; pause(): void; resume(): void;
+}
 export interface SshChannel extends Duplex { setWindow(rows: number, cols: number, height: number, width: number): void; stderr: Duplex }
 export interface SshClient extends EventEmitter {
   connect(options: Record<string, unknown>): void;
@@ -18,6 +22,7 @@ export function createSshServer(options: { secret: string; requestListener?: Req
   if (options.secret.length < 32) throw new Error('Configure a strong JWT_SECRET');
   const max = options.maxSessions || 100, perUser = options.maxPerUser || 10;
   const used = new Map<string, number>(), users = new Map<number, number>();
+  let activeConnections = 0;
   const server = createServer(options.requestListener || ((_req, res) => { res.writeHead(426, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(JSON.stringify({ error: 'WebSocket upgrade required' })); }));
   const wss = new WebSocketServer({ noServer: true, maxPayload: 70000 });
   server.on('upgrade', (req, socket, head) => {
@@ -26,7 +31,9 @@ export function createSshServer(options: { secret: string; requestListener?: Req
     }
     wss.handleUpgrade(req, socket, head, ws => wss.emit('connection', ws, req.headers.origin));
   });
-  wss.on('connection', (ws: WebSocket, origin: string) => {
+  const connect = (ws: SshSocket, origin: string) => {
+    if (activeConnections >= max) { ws.send(JSON.stringify({ type: 'error', key: 'terminal.sshLimit' })); ws.close(); return; }
+    activeConnections++;
     let client: SshClient | undefined, channel: SshChannel | undefined, user: number | undefined;
     let initialized = false, fingerprintMismatch = false, alive = true;
     let cols = 80, rows = 24;
@@ -109,11 +116,13 @@ export function createSshServer(options: { secret: string; requestListener?: Req
     });
     ws.on('error', () => ws.close());
     ws.on('close', () => {
+      activeConnections--;
       alive = false; clearTimeout(timeout); clearTimeout(duration); clearInterval(heartbeat); clearInterval(drain);
       if (pendingHost) { clearTimeout(pendingHost.timer); pendingHost.verify(false); pendingHost = undefined; }
       channel?.destroy(); client?.destroy();
       if (user !== undefined) { const count = (users.get(user) || 1) - 1; if (count) users.set(user, count); else users.delete(user); }
     });
-  });
-  return { server, close: () => { for (const ws of wss.clients) ws.terminate(); wss.close(); server.close(); } };
+  };
+  wss.on('connection', connect);
+  return { server, connect, close: () => { for (const ws of wss.clients) ws.terminate(); wss.close(); server.close(); } };
 }

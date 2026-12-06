@@ -24,3 +24,18 @@ export function readSshTicket(ticket: string, secret: string, origin: string) {
 }
 
 export const sshSigningSecret = (jwt: string) => createHmac('sha256', jwt).update('chattyplay/ssh-ticket/v1').digest('hex');
+
+export type HttpSshCapability = { id: string; user: number; origin: string; expires: number };
+export function signHttpSshCapability(value: HttpSshCapability, secret: string) {
+  const body = Buffer.from(JSON.stringify(value)).toString('base64url');
+  return `${body}.${createHmac('sha256', secret).update('ssh-http:' + body).digest('base64url')}`;
+}
+export function readHttpSshCapability(token: string, secret: string, origin: string): HttpSshCapability | null {
+  try {
+    const [body, signature, extra] = token.split('.');
+    const expected = createHmac('sha256', secret).update('ssh-http:' + body).digest('base64url');
+    if (extra || signature?.length !== expected.length || !timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) return null;
+    const value = JSON.parse(Buffer.from(body, 'base64url').toString());
+    return /^[a-f0-9-]{36}$/.test(value.id) && Number.isSafeInteger(value.user) && value.user > 0 && value.origin === origin && Number.isFinite(value.expires) && value.expires > Date.now() && value.expires <= Date.now() + 310000 ? value : null;
+  } catch { return null; }
+}

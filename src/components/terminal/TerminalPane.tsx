@@ -1,3 +1,4 @@
+import { ResilientTerminalSocket, type TerminalSocket } from './socket';
 import { Modal } from 'antd';
 import { knownHostKey, rememberHostKey } from './knownHosts';
 import SshConnectForm from './SshConnectForm';
@@ -65,7 +66,7 @@ export default function TerminalPane({
       }),
     );
     terminal.open(host.current!);
-    let ws: WebSocket | undefined;
+    let ws: TerminalSocket | undefined;
     let disposed = false;
     let exited = false;
     let transportOpened = false;
@@ -128,7 +129,7 @@ export default function TerminalPane({
             backend: "conpty",
             buildNumber: windowsBuild,
           };
-        ws = new WebSocket(connection.websocketUrl);
+        ws = new ResilientTerminalSocket(connection);
         ws.onopen = () => {
           transportOpened = true;
           if (connection.authenticate) ws?.send(JSON.stringify(connection.authenticate));
@@ -157,6 +158,7 @@ export default function TerminalPane({
               onCancel: () => reply(false),
             });
           }
+          if (message.type === 'notice' && /^terminal\.[a-zA-Z]+$/.test(message.key || '')) terminal.writeln(translate.current(message.key));
           if (message.type === 'ready') { onStatus(session.id, 'connected'); resize(); terminal.focus(); }
           if (message.type === "output") terminal.write(message.data);
           if (message.type === "exit") {
