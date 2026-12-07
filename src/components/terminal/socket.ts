@@ -84,7 +84,7 @@ export class ResilientTerminalSocket implements TerminalSocket {
     try { if (JSON.parse(data).type === 'connect') return; } catch { return; }
     if (data.length > 70000 || this.pending.length >= 128) { this.fail('terminal.sshHttpUnavailable'); return; }
     this.pending.push(data);
-    if (!this.flushTimer && !this.flushing) this.flushTimer = setTimeout(() => { this.flushTimer = undefined; void this.flush(); }, 40);
+    if (!this.flushTimer && !this.flushing) this.flushTimer = setTimeout(() => { this.flushTimer = undefined; void this.flush(); }, 8);
   }
   private async flush() {
     if (this.flushing || !this.pending.length || this.readyState !== 1) return;

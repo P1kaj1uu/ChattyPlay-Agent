@@ -68,14 +68,22 @@ export function createTerminalRoutes(options: { connect?: (socket: SshSocket, or
     socket.send(JSON.stringify({ type: 'transportReady' }));
     options.connect(socket, origin);
     socket.emit('message', JSON.stringify(auth));
+    let subscribed = false, generation = 0;
+    let wake: (() => void) | undefined;
+    void queue.watch(allowed.id, controller.signal, available => {
+      subscribed = available; generation++; wake?.();
+    });
     void (async () => {
       try {
         while (!controller.signal.aborted) {
+          const observed = generation;
           const messages = await queue.take(allowed.id, controller.signal);
           for (const message of messages) if (socket.readyState === 1) socket.emit('message', message);
+          if (messages.length === 64 || generation !== observed) continue;
           await new Promise<void>(resolve => {
-            const stop = () => { clearTimeout(timer); resolve(); };
-            const timer = setTimeout(() => { controller.signal.removeEventListener('abort', stop); resolve(); }, 250);
+            const stop = () => { clearTimeout(timer); wake = undefined; controller.signal.removeEventListener('abort', stop); resolve(); };
+            const timer = setTimeout(stop, subscribed ? 5000 : 100);
+            wake = stop;
             controller.signal.addEventListener('abort', stop, { once: true });
             if (controller.signal.aborted) stop();
           });

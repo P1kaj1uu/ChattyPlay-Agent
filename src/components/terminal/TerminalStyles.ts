@@ -277,6 +277,69 @@ export const TerminalStyles = styled.div`
     min-height: 0;
     overflow: hidden;
   }
+  .ssh-connect {
+    container-type: inline-size;
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 24px 20px;
+    scrollbar-width: thin;
+    scrollbar-color: #474b53 transparent;
+  }
+  .ssh-card {
+    width: 100%;
+    max-width: 500px;
+    margin: 0 auto;
+    padding: 28px;
+    border: 1px solid #ffffff12;
+    border-radius: 14px;
+    background: #22262d;
+    box-shadow: 0 12px 36px #0002;
+  }
+  .ssh-heading { display: flex; align-items: center; gap: 14px; }
+  .ssh-heading-icon {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border: 1px solid #b5cea026;
+    border-radius: 12px;
+    background: #b5cea00c;
+    color: #b5cea0;
+  }
+  .ssh-eyebrow { color: #9cab90; font-size: 10px; letter-spacing: 2px; margin-bottom: 4px; }
+  .ssh-heading h2 { margin: 0; color: #eef0f4; font-size: 21px; font-weight: 600; line-height: 1.3; }
+  .ssh-intro { color: #9ba4b1; font-size: 12px; line-height: 1.8; margin: 18px 0 24px; }
+  .ssh-address-row { display: grid; grid-template-columns: minmax(0, 1fr) 100px; gap: 14px; }
+  .ssh-connect .ant-form-item { margin-bottom: 18px; min-width: 0; }
+  .ssh-connect .ant-form-item-label > label { color: #cbd1da; font-size: 12px; }
+  .ssh-connect .ant-input-number { width: 100%; }
+  .ssh-connect .ant-segmented { padding: 4px; background: #171b21; }
+  .ssh-connect .ant-segmented-item-label { min-height: 32px; line-height: 32px; }
+  .ssh-connect .ant-segmented-item-selected { background: #394137; color: #d4e6c4; box-shadow: none; }
+  .ssh-connect .ssh-key-input { font: 11px/1.8 Menlo, Consolas, monospace; }
+  .ssh-connect button.ssh-submit {
+    margin-top: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    height: 42px;
+    border: 1px solid #b5cea0;
+    border-radius: 8px;
+    color: #20291b;
+    background: #b5cea0;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: none;
+  }
+  .ssh-connect button.ssh-submit:hover { background: #c6dcb4; border-color: #c6dcb4; color: #20291b; }
+  .ssh-privacy { margin: 14px 0 0; color: #929caa; font-size: 11px; line-height: 1.7; text-align: center; }
+  @container (max-width: 420px) {
+    .ssh-card { padding: 20px 16px; }
+    .ssh-address-row { grid-template-columns: minmax(0, 1fr) 86px; gap: 10px; }
+  }
   .xterm {
     height: 100%;
   }

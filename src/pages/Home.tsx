@@ -3,17 +3,17 @@ import { Typography, Row, Col, Card } from 'antd'
 import {
   SoundOutlined,
   VideoCameraOutlined,
-  TranslationOutlined,
-  MessageOutlined,
-  PictureOutlined,
-  QuestionCircleOutlined,
+  NotificationOutlined,
   ReadOutlined,
   BookOutlined,
   GoldOutlined,
   AndroidOutlined,
   RobotOutlined,
+  CodeOutlined,
+  CrownOutlined,
   NodeIndexOutlined
 } from '@ant-design/icons'
+import { IoMicOutline } from 'react-icons/io5'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import styled from 'styled-components'
@@ -200,9 +200,9 @@ const Home: React.FC = () => {
       path: '/goofish'
     },
     {
-      title: t('home.features.chatgpt.title'),
-      description: t('home.features.chatgpt.description'),
-      icon: <MessageOutlined />,
+      title: t('home.features.ai.title'),
+      description: t('home.features.ai.description'),
+      icon: <RobotOutlined />,
       path: '/gpt'
     },
     {
@@ -224,28 +224,28 @@ const Home: React.FC = () => {
       path: '/cartoon'
     },
     {
-      title: t('home.features.worker.title'),
-      description: t('home.features.worker.description'),
-      icon: <RobotOutlined />,
-      path: '/worker'
+      title: t('home.features.terminal.title'),
+      description: t('home.features.terminal.description'),
+      icon: <CodeOutlined />,
+      path: '/gpt?tab=terminal'
     },
     {
-      title: t('home.features.textToPhoto.title'),
-      description: t('home.features.textToPhoto.description'),
-      icon: <PictureOutlined />,
-      path: '/gpt?tab=image'
+      title: t('home.features.littlePrince.title'),
+      description: t('home.features.littlePrince.description'),
+      icon: <CrownOutlined />,
+      path: '/gpt?tab=prince'
     },
     {
-      title: t('home.features.trans.title'),
-      description: t('home.features.trans.description'),
-      icon: <TranslationOutlined />,
-      path: '/trans'
+      title: t('home.features.concert.title'),
+      description: t('home.features.concert.description'),
+      icon: <IoMicOutline />,
+      path: '/concert'
     },
     {
-      title: t('home.features.help.title'),
-      description: t('home.features.help.description'),
-      icon: <QuestionCircleOutlined />,
-      path: '/help'
+      title: t('home.features.news.title'),
+      description: t('home.features.news.description'),
+      icon: <NotificationOutlined />,
+      path: '/news'
     }
   ]
 

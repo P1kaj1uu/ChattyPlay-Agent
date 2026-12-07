@@ -70,6 +70,12 @@ export default {
     "paper": "Warm paper"
   },
   "sshTitle": "SSH Terminal",
+  "sshFormIntro": "Connect to your remote server and start working here.",
+  "sshUsernamePlaceholder": "e.g. root or ubuntu",
+  "sshPasswordPlaceholder": "Enter your server password",
+  "sshCredentialsNote": "Passwords and private keys are not saved to browser storage.",
+  "sshFieldRequired": "Enter {{field}}",
+  "sshHostInvalid": "Enter a valid hostname or public IP without a protocol or port.",
   "sshWorkspace": "Remote SSH workspace",
   "sshShell": "Remote SSH shell",
   "sshSessionNote": "Connect to a public SSH server through this site’s Vercel backend. No gateway install is needed. Hobby connections last about 5 minutes; reconnect opens a new shell without restoring its working directory or interactive programs. Remote files follow server rules.",

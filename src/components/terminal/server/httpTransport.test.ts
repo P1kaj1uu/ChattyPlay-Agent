@@ -17,7 +17,7 @@ function loginToken() {
   return `${header}.${body}.${signature}`;
 }
 
-test('HTTPS fallback streams real SSH output and relays ordered input without storing SSH login credentials', { timeout: 20000 }, async () => {
+for (const notificationsEnabled of [true, false]) test(`HTTPS real SSH: ordered input, credentials isolated, notifications ${notificationsEnabled ? 'enabled' : 'unavailable'}`, { timeout: 20000 }, async () => {
   const previous = { ...process.env };
   Object.assign(process.env, { JWT_SECRET: jwt, UPSTASH_REDIS_REST_URL: 'https://redis.test', UPSTASH_REDIS_REST_TOKEN: 'test-redis-token' });
   const { Server, Client, utils } = createRequire(import.meta.url)('./vendor/ssh2.cjs');
@@ -45,12 +45,32 @@ test('HTTPS fallback streams real SSH output and relays ordered input without st
   const bridge = createSshServer({ secret: sshSigningSecret(jwt), origins: [origin], allowedHosts: [`127.0.0.1:${ssh.address().port}`], createClient: () => new Client() });
   const queues = new Map<string, string[]>(), active = new Set<string>(), used = new Set<string>();
   const redisCalls: unknown[] = [];
-  const fetcher: typeof fetch = async (_url, init) => {
+  let subscriber: ReadableStreamDefaultController<Uint8Array> | undefined;
+  let notifications = 0;
+  const fetcher: typeof fetch = async (url, init) => {
+    if (String(url).includes('/subscribe/')) {
+      if (!notificationsEnabled) return new Response('Subscriptions unavailable', { status: 503 });
+      const stream = new ReadableStream<Uint8Array>({ start(controller) {
+        subscriber = controller;
+        controller.enqueue(new TextEncoder().encode('data: subscribe,channel,1\r\n\r\n'));
+      } });
+      init?.signal?.addEventListener('abort', () => { try { subscriber?.close(); } catch {} });
+      return new Response(stream, { headers: { 'Content-Type': 'text/event-stream' } });
+    }
     const cmd = JSON.parse(String(init?.body)); redisCalls.push(cmd); let result: unknown;
     if (cmd[0] === 'EVAL') {
       const key = cmd[3];
       if (cmd[1].includes(":used")) { result = used.has(key) ? 0 : 1; used.add(key); if (result) active.add(key); }
-      else { result = active.has(key) ? 1 : 0; if (result) queues.set(key, [...(queues.get(key) || []), ...cmd.slice(4)]); }
+      else {
+        result = active.has(key) ? 1 : 0;
+        if (result) {
+          queues.set(key, [...(queues.get(key) || []), ...cmd.slice(4)]);
+          assert.ok(cmd[1].includes("redis.call('PUBLISH'"));
+          subscriber?.enqueue(new TextEncoder().encode('data: mess'));
+          subscriber?.enqueue(new TextEncoder().encode('age,channel,1\n\n'));
+          notifications++;
+        }
+      }
     } else if (cmd[0] === 'LPOP') { const queue = queues.get(cmd[1]) || []; result = queue.splice(0, Number(cmd[2])); }
     else if (cmd[0] === 'DEL') { for (const key of cmd.slice(1)) { queues.delete(key); active.delete(key.replace(/:active$/, '')); } result = 1; }
     return new Response(JSON.stringify({ result }), { headers: { 'Content-Type': 'application/json' } });
@@ -94,6 +114,8 @@ test('HTTPS fallback streams real SSH output and relays ordered input without st
     await consume;
     assert.equal(messages.find(m => m.type === 'exit').code, 7);
     assert.equal(input, 'first\n\u0003exit\n');
+    assert.ok(notifications >= 3);
+    if (notificationsEnabled) assert.ok(subscriber, 'input wakes the SSH stream without waiting for a polling interval');
     await until(() => closed && active.size === 0);
     assert.equal(JSON.stringify(redisCalls).includes('fixture-ssh-password'), false);
     assert.equal(JSON.stringify(redisCalls).includes(session.ticket), false);

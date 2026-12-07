@@ -69,6 +69,12 @@ export default {
     "paper": "暖纸白"
   },
   "sshTitle": "SSH 终端",
+  "sshFormIntro": "连接你的远程服务器，在这里开始操作。",
+  "sshUsernamePlaceholder": "例如 root 或 ubuntu",
+  "sshPasswordPlaceholder": "输入服务器登录密码",
+  "sshCredentialsNote": "密码和私钥不会保存到浏览器存储。",
+  "sshFieldRequired": "请输入{{field}}",
+  "sshHostInvalid": "请输入有效的主机名或公网 IP，不包含协议和端口。",
   "sshWorkspace": "远程 SSH 工作空间",
   "sshShell": "远程 SSH Shell",
   "sshSessionNote": "直接通过本站 Vercel 后端连接公网 SSH，无需安装网关。免费版单条连接最长约 5 分钟，到期可重新连接；新 Shell 不恢复工作目录或交互程序。远程文件按服务器规则保留。",

@@ -10,25 +10,29 @@ export default {
       title: 'Video Parse',
       description: 'Parse video resources from major video platforms, supporting multiple quality options'
     },
-    trans: {
-      title: 'Paper Rewriter',
-      description: 'Intelligent text processing to help you optimize papers and documents'
+    concert: {
+      title: 'Concert 2D/3D Seating',
+      description: 'Explore concert venue seating in 2D and 3D and preview the view from different seats'
     },
-    chatgpt: {
-      title: 'ChatGPT',
-      description: 'Have intelligent conversations with powerful AI language models to get information and help'
+    ai: {
+      title: 'AI',
+      description: 'Explore AI chat, image generation, 3D models, short dramas, agent supervision, and fortune telling'
+    },
+    terminal: {
+      title: 'Terminal',
+      description: 'Open the terminal workspace to connect to local or remote environments and run commands'
+    },
+    littlePrince: {
+      title: 'The Little Prince',
+      description: 'Enter the world of the Little Prince for a journey of discovery and companionship'
     },
     cartoon: {
       title: 'Cartoon',
       description: 'Discover more exciting cartoon works, supporting search, rankings and chapter reading'
     },
-    textToPhoto: {
-      title: 'Text to Photo',
-      description: 'Convert text descriptions into beautiful pictures with unlimited creativity'
-    },
-    help: {
-      title: 'Help',
-      description: 'Detailed tutorials and documentation to help you get started quickly'
+    news: {
+      title: 'Trending News',
+      description: 'Browse trending news and keep up with the latest stories and updates'
     },
     papers: {
       title: 'AI Papers',
@@ -41,10 +45,6 @@ export default {
     goofish: {
       title: 'Goofish Assistant',
       description: 'Provides automatic trading, automatic reply, automatic monitoring and other functions on the Goofish platform, helping you easily buy and sell second-hand items'
-    },
-    worker: {
-      title: 'Agent Supervisor',
-      description: 'Monitor and manage your intelligent Agents, view their operational status online, handle exceptions promptly, simulate the work status of employees, and ensure Agents operate efficiently and stably'
     },
     markmap: {
       title: 'Mind Map',

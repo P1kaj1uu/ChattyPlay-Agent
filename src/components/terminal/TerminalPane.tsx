@@ -72,19 +72,33 @@ export default function TerminalPane({
     let transportOpened = false;
     let confirmation: ReturnType<typeof Modal.confirm> | undefined;
     let release = () => {};
+    let output: string[] = [], outputSize = 0;
+    let outputTimer: ReturnType<typeof setTimeout> | undefined;
+    const flushOutput = () => {
+      clearTimeout(outputTimer); outputTimer = undefined;
+      if (output.length) { terminal.write(output.join('')); output = []; outputSize = 0; }
+    };
     const controller = new AbortController();
     if (sshTerminal) terminal.writeln(translate.current("terminal.sshStarting"));
+    let resizeFrame = 0, lastCols = 0, lastRows = 0;
     const resize = () => {
-      if (!host.current?.clientWidth || !host.current?.clientHeight) return;
-      fit.fit();
-      if (ws?.readyState === WebSocket.OPEN)
-        ws.send(
-          JSON.stringify({
-            type: "resize",
-            cols: terminal.cols,
-            rows: terminal.rows,
-          }),
-        );
+      if (resizeFrame) return;
+      resizeFrame = requestAnimationFrame(() => {
+        resizeFrame = 0;
+        if (disposed) return;
+        if (!host.current?.clientWidth || !host.current?.clientHeight) return;
+        fit.fit();
+        if (ws?.readyState === WebSocket.OPEN && (lastCols !== terminal.cols || lastRows !== terminal.rows)) {
+          lastCols = terminal.cols; lastRows = terminal.rows;
+          ws.send(
+            JSON.stringify({
+              type: "resize",
+              cols: terminal.cols,
+              rows: terminal.rows,
+            }),
+          );
+        }
+      });
     };
     const handle = { terminal, search, fit: resize };
     instance.current = handle;
@@ -160,8 +174,13 @@ export default function TerminalPane({
           }
           if (message.type === 'notice' && /^terminal\.[a-zA-Z]+$/.test(message.key || '')) terminal.writeln(translate.current(message.key));
           if (message.type === 'ready') { onStatus(session.id, 'connected'); resize(); terminal.focus(); }
-          if (message.type === "output") terminal.write(message.data);
+          if (message.type === "output" && typeof message.data === 'string') {
+            output.push(message.data); outputSize += message.data.length;
+            if (outputSize >= 65536) flushOutput();
+            else if (!outputTimer) outputTimer = setTimeout(flushOutput, 8);
+          }
           if (message.type === "exit") {
+            flushOutput();
             exited = true;
             terminal.writeln(
               `\r\n\x1b[90m[${translate.current("terminal.processExited", { code: message.code })}]\x1b[0m`,
@@ -169,11 +188,13 @@ export default function TerminalPane({
             onStatus(session.id, "exited");
           }
           if (message.type === "error") {
+            flushOutput();
             const key = /^terminal\.[a-zA-Z]+$/.test(message.key || '') ? message.key : 'terminal.sshFailed';
             terminal.writeln(translate.current(key)); onNotice(key); exited = true; onStatus(session.id, "failed");
           }
         };
         ws.onclose = () => {
+          flushOutput();
           confirmation?.destroy();
           release();
           if (!disposed && !exited) onStatus(session.id, "disconnected");
@@ -198,6 +219,8 @@ export default function TerminalPane({
     return () => {
       window.removeEventListener("pagehide", disconnect);
       disposed = true;
+      cancelAnimationFrame(resizeFrame);
+      clearTimeout(outputTimer); output = [];
       confirmation?.destroy();
       controller.abort();
       release();

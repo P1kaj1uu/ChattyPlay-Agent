@@ -46,10 +46,43 @@ export function createSshInputQueue(fetcher: typeof fetch = fetch) {
       return Number(await command(['EVAL', "if not redis.call('SET',KEYS[1]..':used','1','NX','EX',300) then return 0 end redis.call('SET',KEYS[1]..':active','1','EX',300); return 1", 1, key(id)])) === 1;
     },
     async push(id: string, messages: string[]) {
-      return Number(await command(['EVAL', "if redis.call('EXISTS',KEYS[1]..':active') == 0 then return 0 end if redis.call('LLEN',KEYS[1]) + #ARGV > 256 then return 0 end redis.call('RPUSH',KEYS[1],unpack(ARGV)); redis.call('EXPIRE',KEYS[1],60); return 1", 1, key(id), ...messages])) === 1;
+      return Number(await command(['EVAL', "if redis.call('EXISTS',KEYS[1]..':active') == 0 then return 0 end if redis.call('LLEN',KEYS[1]) + #ARGV > 256 then return 0 end redis.call('RPUSH',KEYS[1],unpack(ARGV)); redis.call('EXPIRE',KEYS[1],60); redis.call('PUBLISH',KEYS[1]..':wake','1'); return 1", 1, key(id), ...messages])) === 1;
     },
     async take(id: string, signal: AbortSignal): Promise<string[]> {
       return await command(['LPOP', key(id), 64], signal) || [];
+    },
+    // Notifications carry no terminal content. The list remains the ordered source
+    // of truth, so a missed event is recovered by the safety poll.
+    async watch(id: string, signal: AbortSignal, notify: (subscribed: boolean) => void) {
+      let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
+      const subscription = new AbortController();
+      const abort = () => subscription.abort();
+      signal.addEventListener('abort', abort, { once: true });
+      const timer = setTimeout(abort, 5000);
+      try {
+        if (signal.aborted) return;
+        const response = await fetcher(`${process.env.UPSTASH_REDIS_REST_URL?.replace(/\/$/, '')}/subscribe/${encodeURIComponent(key(id) + ':wake')}`, {
+          method: 'POST', headers: { Authorization: `Bearer ${process.env.UPSTASH_REDIS_REST_TOKEN}`, Accept: 'text/event-stream' }, signal: subscription.signal,
+        });
+        if (!response.ok || !response.body || !response.headers.get('Content-Type')?.includes('text/event-stream')) return;
+        reader = response.body.getReader();
+        const decoder = new TextDecoder(); let buffer = '';
+        while (!signal.aborted) {
+          const next = await reader.read(); if (next.done) break;
+          buffer += decoder.decode(next.value, { stream: true });
+          let end: number;
+          while ((end = buffer.indexOf('\n')) >= 0) {
+            const line = buffer.slice(0, end).trimEnd(); buffer = buffer.slice(end + 1);
+            if (/^data:\s*(subscribe|message),/.test(line)) { clearTimeout(timer); notify(true); }
+          }
+          if (buffer.length > 4096) throw new Error('Invalid input notification');
+        }
+      } catch { /* Older endpoints and interrupted subscriptions use polling. */ }
+      finally {
+        clearTimeout(timer); subscription.abort();
+        await reader?.cancel().catch(() => {});
+        signal.removeEventListener('abort', abort); notify(false);
+      }
     },
     async clear(id: string) { await command(['DEL', key(id), key(id) + ':active']); },
   };

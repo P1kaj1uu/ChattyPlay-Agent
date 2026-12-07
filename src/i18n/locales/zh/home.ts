@@ -10,25 +10,29 @@ const home = {
       title: '视频解析',
       description: '解析各大视频平台的视频资源，支持多种画质选择'
     },
-    trans: {
-      title: '论文降重',
-      description: '智能文本处理，帮助您优化论文和文档内容'
+    concert: {
+      title: '演唱会2D/3D位次',
+      description: '查看演唱会场馆的 2D/3D 座位布局，探索不同位次的观演视角'
     },
-    chatgpt: {
-      title: 'ChatGPT',
-      description: '与强大的 AI 语言模型进行智能对话，获取各种信息和帮助'
+    ai: {
+      title: 'AI',
+      description: '体验 AI 对话、文字转图、3D 模型生成、AI 短剧、AI监工和 AI算命'
+    },
+    terminal: {
+      title: '终端',
+      description: '打开终端工作区，连接本地或远程环境并执行命令'
+    },
+    littlePrince: {
+      title: '小王子',
+      description: '走进小王子的世界，开启一段探索与陪伴的旅程'
     },
     cartoon: {
       title: '漫画',
       description: '发现更多精彩的漫画作品，支持搜索、排行榜和章节阅读'
     },
-    textToPhoto: {
-      title: '文字转图',
-      description: '将文字描述转换为精美的图片，创意无限'
-    },
-    help: {
-      title: '使用帮助',
-      description: '详细的使用教程和帮助文档，让您快速上手'
+    news: {
+      title: '热门资讯',
+      description: '浏览热门资讯，了解最新热点与动态'
     },
     papers: {
       title: '论文文献',
@@ -41,10 +45,6 @@ const home = {
     goofish: {
       title: '闲鱼助手',
       description: '提供闲鱼平台的自动交易、自动回复、自动监控等功能，助您轻松买卖二手物品'
-    },
-    worker: {
-      title: 'Agent监工',
-      description: '监控和管理您的智能Agent，在线查看Agent运行状态，及时处理异常情况，模拟打工人的工作状态，确保Agent高效稳定运行'
     },
     markmap: {
       title: '思维导图',
