@@ -12,7 +12,7 @@
 
 ## 📄 免责声明
 
-### 本项目提供音乐、影视解析及下载、实时黄金及K线图、动漫漫画、Hugging Face论文、Latex和Markdown编辑、思维导图、闲鱼助手、实时新闻资讯和ChatGPT相关服务，仅供学习使用，请勿用于任何商业用途。如你有更好的想法、建议、或不解的问题，欢迎提PR或Issues！如有侵权，请联系我！
+### 本项目提供AI相关功能、音乐、影视解析及下载、实时黄金及K线图、动漫漫画、Hugging Face论文、Latex和Markdown编辑、本地/SSH终端、思维导图、闲鱼助手、2D/3D演唱会座位、实时新闻资讯和ChatGPT相关服务，仅供学习使用，请勿用于任何商业用途。如你有更好的想法、建议、或不解的问题，欢迎提PR或Issues！如有侵权，请联系我！
 
 > License：ChattyPlay-Agent is licensed under the Apache-2.0 License. See the [LICENSE](https://github.com/P1kaj1uu/ChattyPlay-Agent/blob/master/LICENSE) file for more information.
 
@@ -88,18 +88,18 @@
 ## 🤝 优选伙伴 · 特别赞助
 
 - 腾讯云（国际站）
-
-<img width="1500" height="397" alt="Image" src="https://dscache.tencent-cloud.cn/upload/nodir/1-085dd4d3974d05c2e2e3b5fdbeb81a7a0161b763.png" />
-
-【腾讯云国际站】热门产品特价售卖中
-https://www.tencentcloud.com/act/pro/cps?intl_cps_key=9fe638c13ee06d545bc34e7a55704b7d
-
-- 腾讯云（国际站）
-
-<img width="1500" height="397" alt="Image" src="https://dscache.tencent-cloud.cn/upload/nodir/%E5%9B%BD%E9%99%85%E7%AB%99%E5%A4%A7%E4%BF%83%E9%A1%B5-0251e3dcbb0bd9cbb440882c9d4d7fcc36f0690b.png" />
-
-【腾讯云国际站】众多产品大促热卖中
-https://www.tencentcloud.com/act/pro/promo?intl_cps_key=9fe638c13ee06d545bc34e7a55704b7d
+  - 【腾讯云国际站】热门云产品精选：Lighthouse、CVM 云服务器、数据库等爆款限时特惠，低至 $1.68/月起
+    https://www.tencentcloud.com/act/pro/cps?intl_cps_key=9fe638c13ee06d545bc34e7a55704b7d
+  - 【腾讯云国际站】全站云产品大促专区：轻量服务器、对象存储、智能体开发平台等多款福利一站购齐
+    https://www.tencentcloud.com/act/pro/promo?intl_cps_key=9fe638c13ee06d545bc34e7a55704b7d
+  - 【腾讯云国际站】轻量应用服务器新客低至 2 折，一键秒级部署 OpenClaw，200Mbps 不限流量套餐轻松上手
+    https://www.tencentcloud.com/act/pro/lighthouse?from=30720&intl_cps_key=9fe638c13ee06d545bc34e7a55704b7d
+  - 【腾讯云国际站】CVM 云服务器新客首单专属价，覆盖全球 22 地域 64 可用区，高网络性能实例，新老用户享全年特惠
+    https://www.tencentcloud.com/act/pro/cvm?from=30721&intl_cps_key=9fe638c13ee06d545bc34e7a55704b7d
+  - 【腾讯云国际站】EdgeOne 边缘安全加速，全球加速覆盖中国大陆，平台级 DDoS 防护与基础 WAF，不限流量安心用
+    https://www.tencentcloud.com/act/pro/edgeone_anniversary?from=30722&intl_cps_key=9fe638c13ee06d545bc34e7a55704b7d
+  - 【腾讯云国际站】COS 对象存储免费试用 50GB 标准存储 6 个月，图片、媒体、文档处理享免费额度，资源包最高省 75%
+    https://www.tencentcloud.com/act/pro/cos?from=30723&intl_cps_key=9fe638c13ee06d545bc34e7a55704b7d
 
 ## 🔰 项目概述
 
@@ -126,6 +126,8 @@ https://www.tencentcloud.com/act/pro/promo?intl_cps_key=9fe638c13ee06d545bc34e7a
 - 本机/SSH终端
 - 小王子单机游戏
 - iztro个人命盘运势解析
+- 2D/3D演唱会座位模型
+- 全屏烟花艺术字效果
 - 封装浏览器指纹SDK、GIF图片埋点SDK
 - 接入Google Analytics分析工具
 - jwt token无感刷新token
@@ -203,6 +205,17 @@ https://www.tencentcloud.com/act/pro/promo?intl_cps_key=9fe638c13ee06d545bc34e7a
 - 支持大量多语言的AI绘图
 - 提供20+种生成的图片风格
 
+✅ AI算命
+
+- 支持iztro个人命盘运势解析
+- 支持分享解析，可快速重定位到指定命盘
+- 使用AI深度解析，但结果仅供参考，不构成专业建议
+
+✅ 本地/SSH终端
+
+- 支持本地/SSH终端，可执行命令、查看输出结果等
+- 适配MacOS、Windows、Linux等操作系统
+
 ✅ 动漫漫画
 
 - 有9个热门榜单，上万本图漫，包括新作榜、男生榜、女生榜、国漫榜、日漫榜、韩漫榜、宝藏榜、完结榜、原创榜
@@ -214,11 +227,17 @@ https://www.tencentcloud.com/act/pro/promo?intl_cps_key=9fe638c13ee06d545bc34e7a
 - 每次访问自动获取最新内容，热点频道支持来源溯源，点击可跳转原文查看详细内容
 - 支持按分类筛选、关键词防抖搜索、时间轴浏览、分页加载更多
 
+✅ 演唱会
+
+- 支持2D/3D演唱会座位模型，可查看演唱会座位布局
+- 可放大、缩小、旋转座位模型，查看不同角度的座位布局
+- 可搜索、筛选演唱会，查看不同演唱会的座位布局
+
 ## ➰ 效果展示
 
 - ### 关于我
 
-<img width="1468" height="792" alt="Image" src="https://github.com/user-attachments/assets/922dd508-1817-4a27-8017-830262cde8e8" />
+<img width="1467" height="715" alt="image" src="https://github.com/user-attachments/assets/5e555c62-f21d-48b4-9f74-f9693b7062cf" />
 <img width="1470" height="792" alt="Image" src="https://github.com/user-attachments/assets/0e293ff8-dedd-47a8-a51f-22f0211e944e" />
 <img width="1470" height="793" alt="Image" src="https://github.com/user-attachments/assets/32c04cc5-4a05-4b8e-962b-fbedcf0af228" />
 
@@ -277,6 +296,11 @@ https://www.tencentcloud.com/act/pro/promo?intl_cps_key=9fe638c13ee06d545bc34e7a
 <img width="495" height="718" alt="Image" src="https://github.com/user-attachments/assets/439a6d76-4665-4366-93c9-43fedac60b05" />
 <img width="493" height="719" alt="Image" src="https://github.com/user-attachments/assets/c561e4a6-cff9-40f9-81cc-3b58ef5d9234" />
 
+- ### 热门资讯
+
+<img width="1465" height="716" alt="image" src="https://github.com/user-attachments/assets/c0bc58e9-d111-4f26-983f-4dbb93dbaa5a" />
+<img width="496" height="713" alt="image" src="https://github.com/user-attachments/assets/703e4f47-37e2-437c-af55-5341932938b8" />
+
 - ### 思维导图
 
 <img width="1470" height="794" alt="Image" src="https://github.com/user-attachments/assets/0d3008fd-f418-4925-85c1-90d87928f850" />
@@ -328,10 +352,17 @@ https://www.tencentcloud.com/act/pro/promo?intl_cps_key=9fe638c13ee06d545bc34e7a
 <img width="1470" height="794" alt="Image" src="https://github.com/user-attachments/assets/95ca9824-d33a-4d51-ab72-9c9df4f80df5" />
 <img width="1470" height="795" alt="Image" src="https://github.com/user-attachments/assets/cae32b98-c081-4d46-a7e0-2c676727a668" />
 
-- ### 降重页面
+- ### 本地/SSH终端
 
-<img width="1470" height="716" alt="Image" src="https://github.com/user-attachments/assets/7db6a99a-b7f6-4771-93a5-0a4bf6ebd68d" />
-<img width="487" height="724" alt="Image" src="https://github.com/user-attachments/assets/a4cf7de6-5962-4e03-b77b-28944c584989" />
+<img width="1464" height="639" alt="image" src="https://github.com/user-attachments/assets/330b783d-7e0d-4b16-9cac-8af13afdfb6e" />
+<img width="1470" height="643" alt="image" src="https://github.com/user-attachments/assets/5be72157-b83f-411c-b6c0-f2d173d93f37" />
+<img width="493" height="712" alt="image" src="https://github.com/user-attachments/assets/bdb2c508-73d2-4d3a-9849-2aea5aefe6a2" />
+
+- ### AI算命
+
+<img width="1469" height="712" alt="image" src="https://github.com/user-attachments/assets/b0e3e6f0-3a43-4ee0-9d23-cdafc8910f5e" />
+<img width="1469" height="700" alt="image" src="https://github.com/user-attachments/assets/bfd7da8b-7d48-469b-ae58-bdf9d341ba31" />
+<img width="495" height="703" alt="image" src="https://github.com/user-attachments/assets/40049860-ba4c-41fb-a31e-a8a172e09ea4" />
 
 - ### Agent监工
 
