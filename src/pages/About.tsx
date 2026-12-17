@@ -13,7 +13,6 @@ import {
   ThunderboltOutlined,
   CustomerServiceOutlined,
   FileProtectOutlined,
-  TeamOutlined,
 } from '@ant-design/icons'
 import { useTranslation } from 'react-i18next'
 import WelcomeFireworks from '@/components/about/WelcomeFireworks'
@@ -645,35 +644,12 @@ const StatItem = styled.div`
   }
 `
 
-const SponsorContent = styled.div`
-  overflow-wrap: anywhere;
-  line-height: 1.8;
-  color: #475569;
-
-  img {
-    display: block;
-    width: 100%;
-    height: auto;
-    border-radius: 16px;
-    margin-bottom: 24px;
-  }
-
-  p {
-    margin: 0 0 14px;
-  }
-
-  p:last-child {
-    margin-bottom: 0;
-  }
-`
-
 const About: React.FC = () => {
   const { t } = useTranslation()
   const [fireworksId, setFireworksId] = useState(0)
   const closeFireworks = useCallback(() => setFireworksId(0), [])
   const technologies = ['Vue', 'React', 'TypeScript', 'JavaScript', 'Node.js', 'Java', 'Kotlin', 'Python', 'MySQL', 'Docker', 'Nginx']
 
-  const [isSponsorModalVisible, setIsSponsorModalVisible] = useState(false)
   const [isModalVisible, setIsModalVisible] = useState(false)
   const [currentSlide, setCurrentSlide] = useState(0)
   const [slideDirection, setSlideDirection] = useState<'left' | 'right'>('right')
@@ -1012,25 +988,6 @@ const About: React.FC = () => {
               </div>
             )}
 
-            <ProductCard
-              style={{ marginTop: 15 }}
-              role="button"
-              tabIndex={0}
-              aria-haspopup="dialog"
-              onClick={() => setIsSponsorModalVisible(true)}
-              onKeyDown={event => {
-                if (event.key === 'Enter' || event.key === ' ') {
-                  event.preventDefault()
-                  setIsSponsorModalVisible(true)
-                }
-              }}
-            >
-              <ProductName>
-                <TeamOutlined style={{ color: '#667eea' }} />
-                赞助合作商
-              </ProductName>
-            </ProductCard>
-
             {/* 数字商品购买须知 */}
             <NoticeSection>
               <div className="notice-title">
@@ -1046,43 +1003,6 @@ const About: React.FC = () => {
           </ProductsContainer>
         </Col>
       </Row>
-
-      <DetailModal
-        title="赞助合作商"
-        open={isSponsorModalVisible}
-        onCancel={() => setIsSponsorModalVisible(false)}
-        footer={null}
-        width={720}
-        centered
-        styles={{ body: { maxHeight: '70vh', overflowY: 'auto' } }}
-      >
-        <SponsorContent>
-          <a
-            href="https://www.infistar.cc/register?aff=CHATTYPLAYAGENT&ref_source=link"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <img
-              src="https://github.com/user-attachments/assets/2eed1fae-bbee-466c-b1b0-f64faa8cb144"
-              alt="ChattyPlay × Infistar 无限星河AI 赞助合作，点击注册"
-            />
-          </a>
-          <p><strong>ChattyPlay × Infistar 无限星河AI｜Claude、GPT、Gemini、Grok、DeepSeek 等全家桶，一个 Key，官方价的零头</strong></p>
-          <p>💥 低至官方 0.1 折，省 99%：同样的模型，只花官方价的零头</p>
-          <p>✅ 官方渠道，100% 官方纯血模型：不降智、不掺水，每个模型都能验真</p>
-          <p>⚡ 上千线路安全冗余自动切换：一条线出问题马上换下一条，不再总是报错</p>
-          <p>🧩 200+ 个模型、16 个品牌：文本、图片、视频一个 Key 全搞定</p>
-          <p>🏆 100+ 顶级开源项目都在推荐，最高 10 万+ star</p>
-          <p>🎯 对话、文生图和论文问答一个 Key 全搞定，不再心疼额度</p>
-          <p>
-            🎁 ChattyPlay用户专属：通过专属链接{' '}
-            <a href="https://www.infistar.cc/register?aff=CHATTYPLAYAGENT&ref_source=link" target="_blank" rel="noopener noreferrer">
-              https://www.infistar.cc/register?aff=CHATTYPLAYAGENT&amp;ref_source=link
-            </a>{' '}
-            注册直接送 ¥5
-          </p>
-        </SponsorContent>
-      </DetailModal>
 
       {/* 微信/支付宝弹窗 */}
       <Modal
