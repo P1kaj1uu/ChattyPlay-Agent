@@ -101,6 +101,17 @@
   - 【腾讯云国际站】COS 对象存储免费试用 50GB 标准存储 6 个月，图片、媒体、文档处理享免费额度，资源包最高省 75%
     https://www.tencentcloud.com/act/pro/cos?from=30723&intl_cps_key=9fe638c13ee06d545bc34e7a55704b7d
 
+- Infistar 无限星河AI
+  - <img alt="b2e08f21770754cfe9e060245b2115c5" src="https://github.com/user-attachments/assets/2eed1fae-bbee-466c-b1b0-f64faa8cb144" />
+  - ChattyPlay × Infistar 无限星河AI｜Claude、GPT、Gemini、Grok、DeepSeek 等全家桶，一个 Key，官方价的零头
+    💥 低至官方 0.1 折，省 99%：同样的模型，只花官方价的零头
+    ✅ 官方渠道，100% 官方纯血模型：不降智、不掺水，每个模型都能验真
+    ⚡ 上千线路安全冗余自动切换：一条线出问题马上换下一条，不再总是报错
+    🧩 200+ 个模型、16 个品牌：文本、图片、视频一个 Key 全搞定
+    🏆 100+ 顶级开源项目都在推荐，最高 10 万+ star
+    🎯 对话、文生图和论文问答一个 Key 全搞定，不再心疼额度
+    🎁 ChattyPlay用户专属：通过专属链接 https://www.infistar.cc/register?aff=CHATTYPLAYAGENT&ref_source=link 注册直接送 ¥5
+
 ## 🔰 项目概述
 
 ✅ 技术栈及主要功能
