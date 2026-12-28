@@ -10,7 +10,7 @@ import {
   AndroidOutlined,
   RobotOutlined,
   CodeOutlined,
-  CrownOutlined,
+  TrophyOutlined,
   NodeIndexOutlined
 } from '@ant-design/icons'
 import { IoMicOutline } from 'react-icons/io5'
@@ -230,10 +230,10 @@ const Home: React.FC = () => {
       path: '/gpt?tab=terminal'
     },
     {
-      title: t('home.features.littlePrince.title'),
-      description: t('home.features.littlePrince.description'),
-      icon: <CrownOutlined />,
-      path: '/gpt?tab=prince'
+      title: t('home.features.shangan.title'),
+      description: t('home.features.shangan.description'),
+      icon: <TrophyOutlined />,
+      path: '/shangan'
     },
     {
       title: t('home.features.concert.title'),

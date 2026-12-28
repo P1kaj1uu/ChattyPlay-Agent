@@ -48,6 +48,7 @@
     "i18next": "^25.8.0",
     "i18next-browser-languagedetector": "^8.2.0",
     "iztro": "^2.5.8",
+    "jspdf": "^4.2.1",
     "katex": "^0.16.47",
     "marked": "^11.1.0",
     "mermaid": "^11.17.2",

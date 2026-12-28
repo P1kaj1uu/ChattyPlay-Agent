@@ -77,27 +77,27 @@ export const getVersionInfo = (): VersionInfo => {
  */
 export const handleVersionUpdate = (): void => {
   // 保留需要保留的键值
-  const preservedKeys = ['language', 'i18nextLng']
+  const preservedKeys = ['language', 'i18nextLng', 'chattyplay:shangan:v1']
   const preservedData: Record<string, string | null> = {}
-  
+
   // 保存需要保留的数据
-  preservedKeys.forEach(key => {
+  preservedKeys.forEach((key) => {
     const value = localStorage.getItem(key)
     if (value !== null) {
       preservedData[key] = value
     }
   })
-  
+
   // 清空所有 localStorage
   localStorage.clear()
-  
+
   // 恢复需要保留的数据
   Object.entries(preservedData).forEach(([key, value]) => {
     if (value !== null) {
       localStorage.setItem(key, value)
     }
   })
-  
+
   // 重新加载页面
   window.location.reload()
 }

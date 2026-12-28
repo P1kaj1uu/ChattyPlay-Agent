@@ -22,9 +22,9 @@ const home = {
       title: '终端',
       description: '打开终端工作区，连接本地或远程环境并执行命令'
     },
-    littlePrince: {
-      title: '小王子',
-      description: '走进小王子的世界，开启一段探索与陪伴的旅程'
+    shangan: {
+      title: '祝你上岸',
+      description: '按行测模块专项练习，回顾错题，参加限时模拟考'
     },
     cartoon: {
       title: '漫画',

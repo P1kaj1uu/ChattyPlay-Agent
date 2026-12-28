@@ -22,9 +22,9 @@ export default {
       title: 'Terminal',
       description: 'Open the terminal workspace to connect to local or remote environments and run commands'
     },
-    littlePrince: {
-      title: 'The Little Prince',
-      description: 'Enter the world of the Little Prince for a journey of discovery and companionship'
+    shangan: {
+      title: 'Good Luck on Your Exam',
+      description: 'Practice by topic, review mistakes and take timed mock exams'
     },
     cartoon: {
       title: 'Cartoon',

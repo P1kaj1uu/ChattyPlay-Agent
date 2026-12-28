@@ -10,6 +10,7 @@ const nav = {
   gold: '黄金',
   aimarkmap: '导图',
   news: '资讯',
+  shangan: '上岸',
   about: '关于',
   login: '登录',
   logout: '退出',

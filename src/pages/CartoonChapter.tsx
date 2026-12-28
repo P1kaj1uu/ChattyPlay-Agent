@@ -147,24 +147,24 @@ interface EpisodeInfo {
   is_in_free: boolean;
 }
 
-const CartoonChapter: React.FC = () => {
+const CartoonChapter: React.FC<{ dataEnabled: boolean }> = ({ dataEnabled }) => {
   const { t } = useTranslation()
   const { comicId: episodeId } = useParams<{ comicId: string }>()
   const [searchParams] = useSearchParams()
   const parentComicId = searchParams.get('comicId')
   const navigate = useNavigate()
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(dataEnabled)
   const [comicInfo, setComicInfo] = useState<ComicInfo | null>(null)
   const [nextComicInfo, setNextComicInfo] = useState<EpisodeInfo | null>(null)
   const [previousComicInfo, setPreviousComicInfo] = useState<EpisodeInfo | null>(null)
   const [showBackToTop, setShowBackToTop] = useState(false)
 
   useEffect(() => {
-    if (episodeId) {
+    if (dataEnabled && episodeId) {
       fetchComicDetail(Number(episodeId))
       scrollToTop()
     }
-  }, [episodeId, parentComicId])
+  }, [dataEnabled, episodeId, parentComicId])
 
   // 监听滚动，显示/隐藏返回顶部按钮
   useEffect(() => {

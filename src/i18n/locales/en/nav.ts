@@ -10,6 +10,7 @@ const nav = {
   gold: 'Gold',
   aimarkmap: 'Map',
   news: 'News',
+  shangan: 'Top1',
   about: 'About',
   login: 'Login',
   logout: 'Logout',

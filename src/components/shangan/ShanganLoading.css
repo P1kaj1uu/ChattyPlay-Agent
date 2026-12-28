@@ -1,0 +1,271 @@
+html:has(.sa-splash[open]) {
+  overflow: hidden;
+}
+dialog.sa-splash {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  color: #fff;
+  background: #070f2d url('../../assets/images/shangan-dawn.webp') center / 100% 100% no-repeat;
+  --horizon: 84.3%;
+}
+@media (orientation: portrait) {
+  dialog.sa-splash {
+    background-image: url('../../assets/images/shangan-dawn-portrait.webp');
+    --horizon: 87.5%;
+  }
+}
+.sa-splash[open] {
+  display: grid;
+  place-items: center;
+}
+.sa-splash::backdrop {
+  background: #070f2d;
+}
+.sa-night-sky,
+.sa-reflection {
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+}
+.sa-night-sky {
+  bottom: 20%;
+  overflow: hidden;
+}
+.sa-night-sky::before,
+.sa-night-sky::after {
+  content: '';
+  position: absolute;
+  width: 34%;
+  height: 95%;
+  background: radial-gradient(ellipse, #34e9ff42, transparent 67%);
+  transform: rotate(-32deg);
+}
+.sa-night-sky::before {
+  left: -11%;
+  top: -16%;
+}
+.sa-night-sky::after {
+  right: -12%;
+  top: -4%;
+  background: radial-gradient(ellipse, #b481ff52, transparent 67%);
+  transform: rotate(32deg);
+}
+.sa-meteor {
+  position: absolute;
+  width: min(14vw, 190px);
+  height: 2px;
+  opacity: 0;
+  left: 34%;
+  top: 9%;
+  transform-origin: left;
+  background: linear-gradient(90deg, #fff, #a1ddff99 24%, transparent);
+  filter: drop-shadow(0 0 4px #95daff);
+}
+.sa-meteor::before {
+  content: '';
+  position: absolute;
+  left: -2px;
+  top: -1px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 8px 2px #d9efff;
+}
+.sa-meteor:nth-child(2) {
+  left: 98%;
+  top: 20%;
+  width: min(19vw, 230px);
+}
+.sa-meteor:nth-child(3) {
+  left: 26%;
+  top: 29%;
+  width: min(10vw, 150px);
+}
+.sa-reflection {
+  inset: var(--horizon) 27% 0;
+  background:
+    radial-gradient(ellipse at 50% 0%, #ffedb678, transparent 52%),
+    repeating-linear-gradient(177deg, transparent 0 8px, #fff4cbab 9px, transparent 11px 17px);
+  mask-image: radial-gradient(ellipse at 50% 30%, black, transparent 66%);
+  opacity: 0.35;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sa-night-sky::before,
+  .sa-night-sky::after {
+    animation: sa-aurora 2s ease-in-out infinite alternate;
+  }
+  .sa-night-sky::after {
+    animation-delay: -1.4s;
+  }
+  .sa-night-sky .sa-meteor {
+    animation: sa-shoot 1.15s 0.12s ease-out both;
+  }
+  .sa-night-sky .sa-meteor:nth-child(2) {
+    animation-delay: 0.88s;
+  }
+  .sa-night-sky .sa-meteor:nth-child(3) {
+    animation-delay: 1.7s;
+  }
+  .sa-reflection {
+    animation: sa-glimmer 1.35s ease-in-out infinite alternate;
+  }
+}
+@keyframes sa-aurora {
+  from {
+    opacity: 0.26;
+    translate: 0 -6%;
+  }
+  to {
+    opacity: 1;
+    translate: 0 12%;
+  }
+}
+@keyframes sa-shoot {
+  0% {
+    opacity: 0;
+    transform: rotate(-30deg) translateX(0) scaleX(0.1);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(-30deg) translateX(max(-31vw, -44vh)) scaleX(1);
+  }
+}
+@keyframes sa-glimmer {
+  from {
+    opacity: 0.16;
+    transform: scaleX(0.78);
+  }
+  to {
+    opacity: 0.68;
+    transform: scaleX(1.16) translateY(5px);
+  }
+}
+.sa-splash-content {
+  position: relative;
+  text-align: center;
+  width: 100%;
+  padding: 0 12px 9vh;
+  text-shadow: 0 2px 12px #020c3f99;
+}
+.sa-splash-content p {
+  color: #d6e4ff;
+  font-size: 14px;
+  letter-spacing: 0.12em;
+  margin: 0;
+}
+.sa-splash-mark {
+  position: relative;
+  width: min(178px, 36vw, 22vh);
+  aspect-ratio: 1;
+  margin: 0 auto min(4vh, 36px);
+  border-radius: 50%;
+  background: linear-gradient(155deg, #fff8db, #ffd28a);
+  box-shadow:
+    0 0 65px #ffcf8540,
+    inset 0 0 20px #fffa;
+}
+.sa-splash-mark::before,
+.sa-splash-mark::after {
+  content: '';
+  position: absolute;
+}
+.sa-splash-mark::before {
+  inset: 26% -32%;
+  border: 1px solid #ffe7a8a6;
+  border-radius: 50%;
+  transform: rotate(-22deg);
+}
+.sa-splash-mark::after {
+  width: 13%;
+  height: 13%;
+  top: 11%;
+  right: -23%;
+  background: #ffebaf;
+  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+}
+.sa-splash-mark img {
+  position: absolute;
+  width: 116%;
+  max-width: none;
+  left: -8%;
+  bottom: -3%;
+  filter: drop-shadow(0 8px 10px #07194040);
+}
+.sa-splash-content .sa-splash-from {
+  color: #ffe3a7;
+  font-size: clamp(15px, 2vw, 19px);
+  letter-spacing: 0.18em;
+}
+.sa-splash-content h1 {
+  color: #fff;
+  font-size: clamp(18px, 5.35vw, 42px);
+  font-weight: 600;
+  letter-spacing: 0.045em;
+  line-height: 1.4;
+  margin: min(1.6vh, 14px) 0 min(6vh, 52px);
+  text-wrap: balance;
+}
+.sa-splash-track {
+  width: min(240px, 50vw);
+  height: 3px;
+  background: #ffffff38;
+  margin: 0 auto min(2vh, 18px);
+  border-radius: 4px;
+}
+.sa-splash-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #ffcc79, #fff6d6);
+  box-shadow: 0 0 12px #ffdb9c99;
+  transform-origin: left;
+  animation: sa-fill var(--sa-duration) linear both;
+}
+@keyframes sa-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sa-splash-content {
+    animation: sa-arrive 420ms ease-out both;
+  }
+  .sa-splash-mark img {
+    animation: sa-float 2.5s ease-in-out infinite;
+  }
+}
+@keyframes sa-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes sa-float {
+  50% {
+    transform: translateY(-4%);
+  }
+}
+@media (max-height: 480px) {
+  .sa-splash-content h1 {
+    font-size: 22px;
+    margin: 6px 0 16px;
+  }
+  .sa-splash-content {
+    padding-bottom: 0;
+  }
+}

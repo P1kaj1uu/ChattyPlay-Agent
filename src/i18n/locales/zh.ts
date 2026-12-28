@@ -1,3 +1,4 @@
+import shangan from './zh/shangan'
 import terminal from './zh/terminal'
 import fortune from './zh/fortune'
 import littlePrince from './zh/littlePrince'
@@ -29,6 +30,7 @@ import news from './zh/news'
 
 export default {
   translation: {
+    shangan,
     terminal,
     assistantWorker,
     fortune,

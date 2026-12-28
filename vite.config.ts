@@ -1,3 +1,5 @@
+import { createPayRoutes } from './src/services/payApi'
+import { createShanganRoutes } from './src/services/shanganApi'
 import { createTerminalRoutes } from './src/services/terminalApi'
 import { createFortuneRoutes } from './src/services/fortuneApi'
 import { createImageRoutes } from './src/services/imageApi'
@@ -18,17 +20,32 @@ function concertDataPlugin(): Plugin {
   const imageListener = getRequestListener(createImageRoutes().fetch)
   const fortuneListener = getRequestListener(createFortuneRoutes().fetch)
   const terminalListener = getRequestListener(createTerminalRoutes().fetch)
+  const payListener = getRequestListener(createPayRoutes().fetch)
+  const shanganListener = getRequestListener(createShanganRoutes().fetch)
   const dramaListener = getRequestListener(createDramaRoutes().fetch)
   return {
     name: 'concert-live-data',
     configResolved(config) {
-      const env = { ...loadEnv(config.mode, config.envDir, 'VITE_CONCERT_'), ...loadEnv(config.mode, config.envDir, 'DRAMA_'), ...loadEnv(config.mode, config.envDir, 'ARK_'), ...loadEnv(config.mode, config.envDir, 'VITE_AI_'), ...loadEnv(config.mode, config.envDir, 'VITE_OPENAI_'), ...loadEnv(config.mode, config.envDir, 'OPENAI_'), ...loadEnv(config.mode, config.envDir, 'FORTUNE_'), ...loadEnv(config.mode, config.envDir, 'TERMINAL_SSH_'), ...loadEnv(config.mode, config.envDir, 'JWT_') }
+      const env = {
+        ...loadEnv(config.mode, config.envDir, 'VITE_CONCERT_'),
+        ...loadEnv(config.mode, config.envDir, 'IDATARIVER_'),
+        ...loadEnv(config.mode, config.envDir, 'DRAMA_'),
+        ...loadEnv(config.mode, config.envDir, 'ARK_'),
+        ...loadEnv(config.mode, config.envDir, 'VITE_AI_'),
+        ...loadEnv(config.mode, config.envDir, 'VITE_OPENAI_'),
+        ...loadEnv(config.mode, config.envDir, 'OPENAI_'),
+        ...loadEnv(config.mode, config.envDir, 'FORTUNE_'),
+        ...loadEnv(config.mode, config.envDir, 'TERMINAL_SSH_'),
+        ...loadEnv(config.mode, config.envDir, 'JWT_')
+      }
       for (const [key, value] of Object.entries(env)) process.env[key] ??= value
     },
     configureServer(server) {
       server.middlewares.use('/api/terminal', terminalListener)
       server.middlewares.use('/api/concert', listener)
       server.middlewares.use('/api/drama', dramaListener)
+      server.middlewares.use('/api/pay', payListener)
+      server.middlewares.use('/api/shangan', shanganListener)
       server.middlewares.use('/api/images', imageListener)
       server.middlewares.use('/api/model3d', model3dListener)
       server.middlewares.use('/api/fortune', fortuneListener)
@@ -37,6 +54,8 @@ function concertDataPlugin(): Plugin {
       server.middlewares.use('/api/terminal', terminalListener)
       server.middlewares.use('/api/concert', listener)
       server.middlewares.use('/api/drama', dramaListener)
+      server.middlewares.use('/api/pay', payListener)
+      server.middlewares.use('/api/shangan', shanganListener)
       server.middlewares.use('/api/images', imageListener)
       server.middlewares.use('/api/model3d', model3dListener)
       server.middlewares.use('/api/fortune', fortuneListener)
@@ -65,7 +84,7 @@ function honoServerPlugin() {
   }
 }
 
-// Run the terminal separately so the public API never exposes a local shell.
+// 独立运行终端服务，避免通过公共接口暴露本机命令行。
 function terminalServerPlugin(): Plugin {
   return {
     name: 'local-terminal',
@@ -75,11 +94,15 @@ function terminalServerPlugin(): Plugin {
         env: { ...process.env, PORT: '5174' },
         stdio: 'inherit'
       })
-      child.on('error', error => console.warn('Terminal service:', error.message))
-      const stop = () => { child.kill() }
+      child.on('error', (error) => console.warn('Terminal service:', error.message))
+      const stop = () => {
+        child.kill()
+      }
       server.httpServer?.once('close', stop)
       process.once('exit', stop)
-      child.once('exit', () => { process.removeListener('exit', stop) })
+      child.once('exit', () => {
+        process.removeListener('exit', stop)
+      })
     }
   }
 }
@@ -128,6 +151,7 @@ export default defineConfig({
   },
   plugins: [react(), terminalServerPlugin(), concertDataPlugin(), honoServerPlugin(), copyHtaccessPlugin()],
   server: {
+    fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/data/xingcezhenti/**'] },
     host: '0.0.0.0', // 允许真机通过局域网 IP 访问
     port: 3000,
     open: true,

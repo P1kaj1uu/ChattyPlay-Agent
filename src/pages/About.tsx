@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react'
-import { Card, Row, Col, Typography, Modal, Spin, message, Tag, Button, Input, Badge, Divider, Tooltip, Form } from 'antd'
+import { Card, Row, Col, Typography, Modal, Spin, message, Tag, Button, Input, InputNumber, Select, Badge, Divider, Tooltip, Form } from 'antd'
 import {
   GithubOutlined,
   MailOutlined,
@@ -7,11 +7,11 @@ import {
   ShoppingOutlined,
   DollarOutlined,
   ExclamationCircleOutlined,
-  InboxOutlined,
+  ReloadOutlined,
   ClockCircleOutlined,
   CheckCircleOutlined,
   ThunderboltOutlined,
-  CustomerServiceOutlined,
+  CreditCardOutlined,
   FileProtectOutlined,
 } from '@ant-design/icons'
 import { useTranslation } from 'react-i18next'
@@ -536,85 +536,69 @@ const NoticeSection = styled.div`
 
 // 商品详情弹窗样式
 const DetailModal = styled(Modal)`
+  && { max-width: calc(100% - 24px); }
+
   .ant-modal-content {
-    border-radius: 24px;
-    overflow: hidden;
-  }
-  
-  .ant-modal-header {
-    border-bottom: 1px solid rgba(102, 126, 234, 0.1);
-    padding: 20px 24px;
-    background: linear-gradient(135deg, #667eea08 0%, #764ba208 100%);
-  }
-
-  .ant-modal-body {
-    padding: 24px;
-  }
-
-  .detail-header {
-    margin-bottom: 8px;
-  }
-
-  .detail-title {
-    font-size: 22px;
-    font-weight: 700;
-    margin-bottom: 12px;
-    color: #1a1a2e;
-  }
-
-  .detail-info {
-    display: flex;
-    gap: 20px;
-    flex-wrap: wrap;
-  }
-
-  .detail-info-item {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    color: #666;
-    font-size: 13px;
-    background: #f5f5f5;
-    padding: 4px 12px;
+    padding: 22px;
     border-radius: 20px;
   }
 
-  .detail-image {
-    width: 100%;
-    max-height: 280px;
+  .ant-modal-header { margin-bottom: 16px; }
+  .ant-modal-title { font-size: 18px; }
+  .ant-modal-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    color: #475569;
+  }
+
+  .product-summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: #f4f5ff;
+    border-radius: 12px;
+    padding: 12px;
+  }
+
+  .thumbnail {
+    flex: none;
+    width: 52px;
+    height: 52px;
+    border-radius: 10px;
     object-fit: cover;
-    border-radius: 16px;
-    margin-bottom: 20px;
+    display: grid;
+    place-items: center;
+    background: #e5e8ff;
+    color: #535cca;
+    font-size: 24px;
   }
 
-  .detail-price {
-    font-size: 28px;
-    font-weight: bold;
-    background: linear-gradient(135deg, #667eea, #764ba2);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-    margin-bottom: 20px;
+  .product-meta { min-width: 0; overflow-wrap: anywhere; }
+  .product-meta strong { display: block; color: #1e293b; font-size: 16px; }
+  .price { color: #5046b6; font-weight: 700; font-size: 18px; }
+  .stock { font-size: 12px; margin-inline-start: 10px; }
+  .description.ant-typography { margin: 8px 0 0; color: #526076; overflow-wrap: anywhere; }
+  .buy-section { display: grid; gap: 14px; }
+  .form-row { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 12px; }
+  .ant-form-item { margin: 0; }
+  .ant-form-item-label { padding-bottom: 5px; }
+  .ant-input-number, .ant-select { width: 100%; }
+  .ant-input, .ant-input-number, .ant-select-selector { border-radius: 9px; }
+  .order-id.ant-typography { margin: 0; color: #526076; font-size: 13px; overflow-wrap: anywhere; }
+  .payment-label { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  .payment-label label { color: #1e293b; font-weight: 600; }
+  .error { color: #b42318; }
+  .submit.ant-btn-primary:not(:disabled) {
+    background: linear-gradient(115deg, #505dde, #7044b4);
+    border: none;
   }
-
-  .detail-desc {
-    color: #666;
-    margin-bottom: 24px;
-    line-height: 1.6;
-    
-    strong {
-      color: #333;
-      display: block;
-      margin-bottom: 8px;
-    }
-    
-    p {
-      margin-bottom: 12px;
-    }
-  }
-
-  .buy-section {
-    margin-top: 16px;
+  .submit { min-height: 42px; font-weight: 600; border-radius: 10px; }
+  @media (max-width: 440px) {
+    .ant-modal-content { padding: 16px; }
+    .form-row { grid-template-columns: 94px minmax(0, 1fr); }
+    .thumbnail { width: 42px; height: 42px; }
+    .product-summary { gap: 10px; padding: 10px; }
   }
 `
 
@@ -655,11 +639,19 @@ const About: React.FC = () => {
   const [slideDirection, setSlideDirection] = useState<'left' | 'right'>('right')
   
   // 商品相关状态
+  const [productError, setProductError] = useState('')
   const [products, setProducts] = useState<any[]>([])
   const [loading, setLoading] = useState(false)
   const [selectedProduct, setSelectedProduct] = useState<any>(null)
   const [isDetailModalVisible, setIsDetailModalVisible] = useState(false)
-  const [buyLoading, setBuyLoading] = useState(false)
+  const [orderQuantity, setOrderQuantity] = useState(1)
+  const [pendingOrder, setPendingOrder] = useState('')
+  const [paymentError, setPaymentError] = useState('')
+  const [methods, setMethods] = useState<{ method: string; name: string }[]>([])
+  const [paymentMethod, setPaymentMethod] = useState<string>()
+  const [buyAction, setBuyAction] = useState<'checkout' | 'refresh' | 'pay' | null>(null)
+  const refreshRequest = React.useRef<AbortController | null>(null)
+  const buyLoading = buyAction !== null
   const [form] = useForm()
 
   const slides = [
@@ -669,46 +661,26 @@ const About: React.FC = () => {
 
   // 获取商品列表
   useEffect(() => {
+    const controller = new AbortController()
     const fetchProducts = async () => {
       setLoading(true)
       try {
-        const response = await fetch(`${import.meta.env.VITE_PAY_URL}/mapi/merchant/info`, {
-          method: 'GET',
-          headers: {
-            Authorization: `Bearer ${import.meta.env.VITE_PAY_BEARER_KEY}`,
-            'X-Idr-Locale': 'zh-cn',
-            'Content-Type': 'application/json',
-          },
-        })
-        
+        const response = await fetch('/api/pay/products', { signal: controller.signal })
         const data = await response.json()
-        if (data.code === 0 && data.result?.projects) {
-          const allProducts = data.result.projects.flatMap((project: any) => 
-            (project.skus || []).map((sku: any) => ({
-              id: sku.id,
-              name: sku.name,
-              desc: sku.desc,
-              price: sku.pricing?.price,
-              currency: sku.pricing?.currency || 'CNY',
-              stock: sku.stock || 999999,
-              autoDelivery: sku.auto_delivery || true,
-              projectName: project.name,
-              projectId: project.id,
-              cover: project.cover,
-              link: project.link,
-            }))
-          )
-          setProducts(allProducts)
+        if (!response.ok || !Array.isArray(data.products)) {
+          setProductError(data.error || '获取商品列表失败')
+          return
         }
-      } catch (error) {
-        console.error('获取商品失败:', error)
-        message.error('获取商品列表失败')
+        setProducts(data.products)
+      } catch {
+        if (!controller.signal.aborted) setProductError('无法连接商品服务，请稍后重试')
       } finally {
-        setLoading(false)
+        if (!controller.signal.aborted) setLoading(false)
       }
     }
-    
+
     fetchProducts()
+    return () => controller.abort()
   }, [])
 
   const handlePrevSlide = () => {
@@ -724,89 +696,75 @@ const About: React.FC = () => {
   // 打开商品详情
   const handleOpenDetail = (product: any) => {
     setSelectedProduct(product)
-    form.setFieldsValue({ quantity: '', contactInfo: '', coupon: '' })
+    setPendingOrder('')
+    setPaymentError('')
+    setMethods([])
+    setPaymentMethod(undefined)
     setIsDetailModalVisible(true)
   }
 
-  // 创建订单
-  const createOrder = async (values: any) => {
-    const { quantity, contactInfo, coupon } = values
-    const product = selectedProduct
-
-    const quantityNumber = parseInt(quantity, 10)
-
-    const res = await fetch(`${import.meta.env.VITE_PAY_URL}/mapi/order/add`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${import.meta.env.VITE_PAY_BEARER_KEY}`,
-        'X-Idr-Locale': 'zh-cn',
-      },
-      body: JSON.stringify({
-        projectId: product.projectId,
-        skuId: product.id,
-        orderInfo: {
-          maxQuantity: 100,
-          quantity: quantityNumber,
-          coupon: coupon || '',
-          contactInfo: contactInfo || ''
-        }
-      }),
-    })
-
-    const data = await res.json()
-    if (data.code !== 0) throw new Error(data.message || '创建订单失败')
-    return data.result.orderId
-  }
-
-  // 获取支付链接
-  const getPayUrl = async (orderId: string) => {
-    const res = await fetch(`${import.meta.env.VITE_PAY_URL}/mapi/order/pay`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${import.meta.env.VITE_PAY_BEARER_KEY}`,
-        'X-Idr-Locale': 'zh-cn',
-      },
-      body: JSON.stringify({
-        id: orderId,
-        method: 'alipay',
-        redirectUrl: window.location.href,
-      }),
-    })
-
-    const data = await res.json()
-    if (data.code !== 0) throw new Error(data.message || '获取支付链接失败')
-    return data.result.payUrl
-  }
-
-  // 下单主流程
-  const handleBuy = async () => {
+  const handleBuy = async (method?: string) => {
+    if (buyLoading && !(buyAction === 'refresh' && method)) return
+    // 支付优先，避免较晚返回的刷新结果覆盖支付状态。
+    if (method) refreshRequest.current?.abort()
+    const refresh = method ? null : new AbortController()
+    refreshRequest.current = refresh
+    setBuyAction(method ? 'pay' : pendingOrder ? 'refresh' : 'checkout')
+    setPaymentError('')
     try {
-      setBuyLoading(true)
-      const values = await form.validateFields()
-      message.loading('创建订单中...', 0)
+      let orderId = pendingOrder
+      if (!orderId) {
+        const values = await form.validateFields()
+        const response = await fetch('/api/pay/checkout', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            skuId: selectedProduct.id,
+            quantity: Number(values.quantity),
+            contactInfo: values.contactInfo,
+            coupon: values.coupon || ''
+          })
+        })
+        const data = await response.json()
+        if (!response.ok || !data.orderId) throw new Error(data.error || '创建订单失败')
+        orderId = data.orderId
+        setOrderQuantity(values.quantity)
+        setPendingOrder(orderId)
+        setBuyAction('refresh')
+      }
 
-      const orderId = await createOrder(values)
-      message.destroy()
-      message.loading('获取支付链接...', 0)
-
-      const payUrl = await getPayUrl(orderId)
-      message.destroy()
-
-      Modal.info({
-        title: '订单创建成功',
-        content: '即将跳转到支付页面，请完成付款',
-        onOk: () => {
-          window.open(payUrl, '_blank')
-          setIsDetailModalVisible(false)
-        },
+      const res = await fetch('/api/pay/payment', {
+        method: 'POST',
+        signal: refresh?.signal,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderId, method })
       })
-    } catch (err: any) {
-      message.destroy()
-      message.error(err.message || '下单失败')
+      const data = await res.json()
+      if (refresh?.signal.aborted) return
+      if (Array.isArray(data.methods)) {
+        const options: typeof methods = data.methods
+        setMethods(options)
+        setPaymentMethod((current) => options.some((item) => item.method === current) ? current : options[0]?.method)
+      }
+      if (!res.ok) throw new Error(data.error || '获取支付链接失败')
+      if (data.paid) {
+        message.success('订单已完成')
+        setIsDetailModalVisible(false)
+        return
+      }
+      if (!method) return
+      Modal.info({
+        title: '前往支付',
+        content: '即将跳转到支付页面。如果无法打开，请关闭 VPN 或切换网络。',
+        onOk: () => { window.open(data.payUrl, '_blank', 'noopener,noreferrer') }
+      })
+    } catch (err) {
+      if (!refresh?.signal.aborted && err instanceof Error) setPaymentError(err.message)
     } finally {
-      setBuyLoading(false)
+      if (!refresh?.signal.aborted) {
+        refreshRequest.current = null
+        setBuyAction(null)
+      }
     }
   }
 
@@ -975,8 +933,8 @@ const About: React.FC = () => {
                     </ProductDesc>
                     <ProductPrice>
                       <DollarOutlined />
-                      {product.price}
-                      <PriceUnit>USD / 件</PriceUnit>
+                      {product.price ?? product.priceLabel ?? '价格待确认'}
+                      <PriceUnit>{product.price != null ? 'USD / 件' : '/ 件'}</PriceUnit>
                     </ProductPrice>
                   </ProductCard>
                 ))}
@@ -984,7 +942,7 @@ const About: React.FC = () => {
             ) : (
               <div style={{ textAlign: 'center', padding: '60px', color: '#999', background: '#fafafa', borderRadius: 16 }}>
                 <ShoppingOutlined style={{ fontSize: 48, marginBottom: 16, opacity: 0.5 }} />
-                <Paragraph style={{ color: '#999' }}>{t('about.noProducts')}</Paragraph>
+                <Paragraph style={{ color: '#999' }}>{productError || t('about.noProducts')}</Paragraph>
               </div>
             )}
 
@@ -1034,103 +992,101 @@ const About: React.FC = () => {
 
       {/* 商品详情弹窗 */}
       <DetailModal
+        title={pendingOrder ? '订单支付' : '确认商品'}
         open={isDetailModalVisible}
+        closable={!buyLoading || buyAction === 'refresh'}
+        maskClosable={!buyLoading}
+        keyboard={!buyLoading}
         onCancel={() => {
+          if (buyAction === 'refresh') {
+            refreshRequest.current?.abort()
+            refreshRequest.current = null
+            setBuyAction(null)
+          }
           setIsDetailModalVisible(false)
-          setSelectedProduct(null)
-          form.resetFields()
         }}
+        afterClose={() => setSelectedProduct(null)}
+        destroyOnHidden
         footer={null}
-        width={580}
+        width={464}
         centered
-        title={null}
-        afterClose={() => {
-          form.resetFields()
-          setSelectedProduct(null)
-        }}
       >
         {selectedProduct && (
           <>
-            <div className="detail-header">
-              <div className="detail-title">{selectedProduct.name}</div>
-              <div className="detail-info">
-                <span className="detail-info-item">
-                  <InboxOutlined /> 库存: {selectedProduct.stock}
-                </span>
-                {selectedProduct.autoDelivery && (
-                  <span className="detail-info-item">
-                    <CheckCircleOutlined style={{ color: '#00b42a' }} /> 自动发货
-                  </span>
+            <div>
+              <div className="product-summary">
+                {selectedProduct.cover ? (
+                  <img className="thumbnail" src={selectedProduct.cover} alt="" />
+                ) : (
+                  <span className="thumbnail"><ShoppingOutlined /></span>
                 )}
-                <span className="detail-info-item">
-                  <CustomerServiceOutlined /> 7x24h 售后
-                </span>
+                <div className="product-meta">
+                  <strong>{selectedProduct.name}</strong>
+                  <span className="price">
+                    {selectedProduct.price != null ? '$' + selectedProduct.price : selectedProduct.priceLabel ?? '价格待确认'}
+                  </span>
+                  {selectedProduct.price != null && ' USD / 件'}
+                  <span className="stock">
+                    {pendingOrder ? '× ' + orderQuantity : '库存 ' + (selectedProduct.stock ?? '未公开')}
+                  </span>
+                </div>
               </div>
-            </div>
-
-            {selectedProduct.cover && (
-              <img
-                src={selectedProduct.cover}
-                alt={selectedProduct.name}
-                className="detail-image"
-              />
-            )}
-            
-            <div className="detail-price">
-              ${selectedProduct.price} <span style={{ fontSize: 14, fontWeight: 'normal', color: '#999' }}>USD / 件</span>
-            </div>
-            
-            <div className="detail-desc">
-              <strong>📝 商品描述：</strong>
-              <p>{selectedProduct.desc || '无限制使用网站所有功能'}</p>
-              {selectedProduct.link && (
-                <p style={{ marginTop: 8 }}>
-                  <strong>🔗 文档链接：</strong>
-                  <a href={selectedProduct.link} target="_blank" rel="noopener noreferrer">
-                    查看详情文档 →
-                  </a>
-                </p>
+              {!pendingOrder && (
+                <Paragraph className="description" ellipsis={{ rows: 2, expandable: true, symbol: '展开' }}>
+                  {selectedProduct.desc}
+                  {selectedProduct.link && (
+                    <a href={selectedProduct.link} target="_blank" rel="noopener noreferrer"> 查看详情 ↗</a>
+                  )}
+                </Paragraph>
               )}
             </div>
-
-            <Form form={form} layout="vertical" className="buy-section">
-              <Form.Item
-                name="quantity"
-                label="购买数量"
-                rules={[{ required: true, min: 1, message: '请输入购买数量' }]}
-              >
-                <Input placeholder='请输入购买数量' autoComplete='off' type="number" min={1} max={selectedProduct.stock} style={{ width: '100%' }} />
-              </Form.Item>
-
-              <Form.Item
-                name="contactInfo"
-                label="联系方式（用于找回订单）"
-                rules={[{ required: true, message: '请输入联系方式' }]}
-              >
-                <Input autoComplete='off' placeholder="邮箱/QQ/微信/手机号" />
-              </Form.Item>
-
-              <Form.Item name="coupon" label="优惠券（可选）">
-                <Input autoComplete='off' placeholder="输入优惠码" />
-              </Form.Item>
-
-              <Button
-                type="primary"
-                size="large"
-                block
-                loading={buyLoading}
-                onClick={handleBuy}
-                style={{
-                  background: 'linear-gradient(135deg, #667eea, #764ba2)',
-                  border: 'none',
-                  borderRadius: 12,
-                  height: 48,
-                  fontSize: 16,
-                }}
-              >
-                立即下单
-              </Button>
-            </Form>
+            {pendingOrder ? (
+              <>
+                <Paragraph className="order-id" copyable={{ text: pendingOrder }}>订单号 {pendingOrder}</Paragraph>
+                <div>
+                  <div className="payment-label">
+                    <label htmlFor="payment-method">选择支付方式</label>
+                    <Button type="link" size="small" icon={<ReloadOutlined />} loading={buyAction === 'refresh'}
+                      disabled={buyAction === 'pay'} onClick={() => handleBuy()}>
+                      获取可用支付方式
+                    </Button>
+                  </div>
+                  <Select
+                    id="payment-method"
+                    size="large"
+                    placeholder={buyLoading ? '正在查询支付方式…' : '暂无可用支付方式'}
+                    disabled={buyLoading || !methods.length}
+                    value={paymentMethod}
+                    onChange={setPaymentMethod}
+                    options={methods.map(({ method, name }) => ({ value: method, label: name }))}
+                  />
+                </div>
+              </>
+            ) : (
+              <Form form={form} layout="vertical" className="buy-section" disabled={buyLoading}
+                initialValues={{ quantity: 1 }} clearOnDestroy requiredMark={false}>
+                <Form.Item name="contactInfo" label="联系方式（用于找回订单）"
+                  rules={[{ required: true, min: 5, max: 100, whitespace: true, message: '请填写 5 至 100 个字符的联系方式' }]}>
+                  <Input placeholder="邮箱、手机号、微信或 QQ" autoComplete="off" />
+                </Form.Item>
+                <div className="form-row">
+                  <Form.Item name="quantity" label="购买数量"
+                    rules={[{ required: true, type: 'integer', min: 1, max: selectedProduct.stock, message: '请检查数量' }]}>
+                    <InputNumber min={1} max={selectedProduct.stock} precision={0} />
+                  </Form.Item>
+                  <Form.Item name="coupon" label="优惠码（选填）">
+                    <Input placeholder="输入优惠码" autoComplete="off" />
+                  </Form.Item>
+                </div>
+              </Form>
+            )}
+            {paymentError && <div className="error" role="alert">{paymentError}</div>}
+            <Button className="submit" type="primary" size="large" block loading={buyAction === 'checkout' || buyAction === 'pay'}
+              icon={pendingOrder ? <CreditCardOutlined /> : <ShoppingOutlined />}
+              disabled={pendingOrder ? !paymentMethod : selectedProduct.stock === 0}
+              onClick={() => handleBuy(pendingOrder ? paymentMethod : undefined)}>
+              {pendingOrder ? '去支付' : '立即下单'}
+            </Button>
           </>
         )}
       </DetailModal>

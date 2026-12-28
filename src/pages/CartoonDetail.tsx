@@ -123,19 +123,19 @@ interface TopicInfo {
   }>;
 }
 
-const CartoonDetail: React.FC = () => {
+const CartoonDetail: React.FC<{ dataEnabled: boolean }> = ({ dataEnabled }) => {
   const { t } = useTranslation()
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(dataEnabled)
   const [error, setError] = useState<string | null>(null)
   const [topicInfo, setTopicInfo] = useState<TopicInfo | null>(null)
 
   useEffect(() => {
-    if (id) {
+    if (dataEnabled && id) {
       fetchTopicDetail(Number(id))
     }
-  }, [id])
+  }, [dataEnabled, id])
 
   // 获取漫画详情
   const fetchTopicDetail = async (topicId: number) => {

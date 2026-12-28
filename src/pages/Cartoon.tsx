@@ -235,10 +235,10 @@ const formatCartoon = (comic: BComicListItem): CartoonData => ({
   is_finish: comic.is_finish
 })
 
-const Cartoon: React.FC = () => {
+const Cartoon: React.FC<{ dataEnabled: boolean }> = ({ dataEnabled }) => {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(dataEnabled)
   const [rankTypes, setRankTypes] = useState<RankType[]>([])
   const [cartoonList, setCartoonList] = useState<CartoonData[]>([])
   const [selectedRankId, setSelectedRankId] = useState<number | null>(null)
@@ -248,8 +248,8 @@ const Cartoon: React.FC = () => {
 
   // 获取排行榜类型列表
   useEffect(() => {
-    fetchRankTypes()
-  }, [])
+    if (dataEnabled) fetchRankTypes()
+  }, [dataEnabled])
 
   // 获取排行榜类型列表
   const fetchRankTypes = async () => {
@@ -324,10 +324,12 @@ const Cartoon: React.FC = () => {
       return
     }
 
+    setIsSearching(true)
+    setSearchResults([])
+    if (!dataEnabled) return
+
     try {
       setLoading(true)
-      setIsSearching(true)
-      setSearchResults([])
       const response = await fetch(`/api/bcomic/Search?styleId=-1&areaId=-1&isFinish=-1&order=-1&pageNum=1&pageSize=20&isFree=-1&keyWord=${encodeURIComponent(keyword.trim())}`)
       const data = await response.json()
       if (!response.ok || data.code !== 0) throw new Error(data.msg || data.message || `HTTP ${response.status}`)

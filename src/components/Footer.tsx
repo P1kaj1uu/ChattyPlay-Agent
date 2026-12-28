@@ -88,7 +88,7 @@ const NavList = styled.ul`
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   gap: 10px 16px;
 `
 
@@ -138,6 +138,7 @@ const Footer: React.FC = () => {
     { path: '/gpt', label: t('nav.chatgpt') },
     { path: '/markmap', label: t('nav.aimarkmap') },
     { path: '/concert', label: t('nav.concert') },
+    { path: '/shangan', label: t('nav.shangan') },
   ]
 
   return (

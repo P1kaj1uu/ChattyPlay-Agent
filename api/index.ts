@@ -1,3 +1,5 @@
+import { createPayRoutes } from '../src/services/payApi.js'
+import { createShanganRoutes } from '../src/services/shanganApi.js'
 import { getRequestListener } from '@hono/node-server'
 import ssh2 from '../src/components/terminal/server/vendor/ssh2.cjs'
 import { createSshServer } from '../src/components/terminal/server/sshServer.js'
@@ -17,10 +19,15 @@ import { createConcertRoutes } from '../src/services/concertApi.js'
 const app = new Hono()
 const videoParseBaseURL = (process.env.VIDEO_PARSE_API_BASE_URL || '').replace(/\/+$/, '')
 
-// CORS
+// 跨域资源共享（CORS）
 app.use('/*', cors())
-app.route('/api/terminal', createTerminalRoutes({ connect: (socket, origin) => sshEndpoint.connect(socket, origin) }))
-app.get('/api/terminal-ssh', c => c.json({ error: 'WebSocket upgrade required' }, 426))
+app.route(
+  '/api/terminal',
+  createTerminalRoutes({ connect: (socket, origin) => sshEndpoint.connect(socket, origin) })
+)
+app.get('/api/terminal-ssh', (c) => c.json({ error: 'WebSocket upgrade required' }, 426))
+app.route('/api/pay', createPayRoutes())
+app.route('/api/shangan', createShanganRoutes())
 app.route('/api/drama', createDramaRoutes())
 app.route('/api/images', createImageRoutes())
 app.route('/api/model3d', createModel3dRoutes())
@@ -44,11 +51,12 @@ app.get('/api/bcomic/*', async (c) => {
   try {
     const response = await fetch(target, {
       headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-        'Accept': 'application/json, text/plain, */*',
-        'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.8',
+        'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+        Accept: 'application/json, text/plain, */*',
+        'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.8'
       },
-      signal: AbortSignal.timeout(30000),
+      signal: AbortSignal.timeout(30000)
     })
     if (!response.ok) {
       console.error(`[Bcomic upstream] ${c.req.path}: HTTP ${response.status}`)
@@ -57,8 +65,8 @@ app.get('/api/bcomic/*', async (c) => {
       status: response.status,
       headers: {
         'Content-Type': response.headers.get('Content-Type') || 'application/json',
-        'Cache-Control': 'no-store',
-      },
+        'Cache-Control': 'no-store'
+      }
     })
   } catch {
     return c.json({ code: -1, msg: '漫画接口请求失败', data: null }, 502)
@@ -99,7 +107,7 @@ async function redisCommand(command: string[]): Promise<RedisResult> {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${REDIS_REST_TOKEN}`
+        Authorization: `Bearer ${REDIS_REST_TOKEN}`
       },
       body: JSON.stringify(command)
     })
@@ -160,11 +168,16 @@ async function createUser(user: User): Promise<void> {
   const { error } = await redisCommand([
     'HMSET',
     `${USER_HASH_PREFIX}${user.id}`,
-    'id', String(user.id),
-    'username', user.username,
-    'password', user.password,
-    'email', user.email || '',
-    'created_at', user.created_at
+    'id',
+    String(user.id),
+    'username',
+    user.username,
+    'password',
+    user.password,
+    'email',
+    user.email || '',
+    'created_at',
+    user.created_at
   ])
   if (error) throw new Error(error)
 
@@ -244,7 +257,11 @@ function verifyToken(token: string): { userId: number; username: string } | null
       return null
     }
 
-    const payload = JSON.parse(base64UrlDecode(encodedPayload)) as { userId: number; username: string; exp?: number }
+    const payload = JSON.parse(base64UrlDecode(encodedPayload)) as {
+      userId: number
+      username: string
+      exp?: number
+    }
 
     if (payload.exp && payload.exp < Date.now()) {
       return null
@@ -284,63 +301,84 @@ app.post('/api/auth/register', async (c) => {
     const { username, password, email } = body
 
     if (!username || !password) {
-      return c.json({
-        success: false,
-        message: '用户名和密码不能为空'
-      }, 400)
+      return c.json(
+        {
+          success: false,
+          message: '用户名和密码不能为空'
+        },
+        400
+      )
     }
 
     if (username.length < 3 || username.length > 20) {
-      return c.json({
-        success: false,
-        message: '用户名长度必须在3-20个字符之间'
-      }, 400)
+      return c.json(
+        {
+          success: false,
+          message: '用户名长度必须在3-20个字符之间'
+        },
+        400
+      )
     }
 
     if (password.length < 6 || password.length > 20) {
-      return c.json({
-        success: false,
-        message: '密码长度必须在6-20个字符之间'
-      }, 400)
+      return c.json(
+        {
+          success: false,
+          message: '密码长度必须在6-20个字符之间'
+        },
+        400
+      )
     }
 
     if (email) {
       const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
       if (!emailRegex.test(email)) {
-        return c.json({
-          success: false,
-          message: '邮箱格式不正确'
-        }, 400)
+        return c.json(
+          {
+            success: false,
+            message: '邮箱格式不正确'
+          },
+          400
+        )
       }
     }
 
     // 检查用户名是否已存在
     const existingUser = await getUserByUsername(username)
     if (existingUser) {
-      return c.json({
-        success: false,
-        message: '用户名已存在'
-      }, 400)
+      return c.json(
+        {
+          success: false,
+          message: '用户名已存在'
+        },
+        400
+      )
     }
 
     // 检查邮箱是否已存在
     if (email) {
       const existingEmail = await getUserByEmail(email)
       if (existingEmail) {
-        return c.json({
-          success: false,
-          message: '邮箱已被注册'
-        }, 400)
+        return c.json(
+          {
+            success: false,
+            message: '邮箱已被注册'
+          },
+          400
+        )
       }
     }
 
     // 创建用户
     const userId = await getNextUserId()
     if (userId === null) {
-      return c.json({
-        success: false,
-        message: '用户服务暂不可用，请检查 Redis 配置'
-      }, 500)
+      return c.json(
+        {
+          success: false,
+          message: '用户服务暂不可用，请检查 Redis 配置'
+        },
+        500
+      )
     }
 
     const hashedPassword = hashPassword(password)
@@ -377,10 +415,13 @@ app.post('/api/auth/register', async (c) => {
     })
   } catch (error) {
     console.error('注册接口错误:', error)
-    return c.json({
-      success: false,
-      message: '服务器错误'
-    }, 500)
+    return c.json(
+      {
+        success: false,
+        message: '服务器错误'
+      },
+      500
+    )
   }
 })
 
@@ -394,28 +435,37 @@ app.post('/api/auth/login', async (c) => {
     const { username, password } = body
 
     if (!username || !password) {
-      return c.json({
-        success: false,
-        message: '用户名和密码不能为空'
-      }, 400)
+      return c.json(
+        {
+          success: false,
+          message: '用户名和密码不能为空'
+        },
+        400
+      )
     }
 
     // 查找用户
     const user = await getUserByUsername(username)
     if (!user) {
-      return c.json({
-        success: false,
-        message: '用户名或密码错误'
-      }, 400)
+      return c.json(
+        {
+          success: false,
+          message: '用户名或密码错误'
+        },
+        400
+      )
     }
 
     // 验证密码
     const isPasswordValid = verifyPassword(password, user.password)
     if (!isPasswordValid) {
-      return c.json({
-        success: false,
-        message: '用户名或密码错误'
-      }, 400)
+      return c.json(
+        {
+          success: false,
+          message: '用户名或密码错误'
+        },
+        400
+      )
     }
 
     // 更新最后登录时间
@@ -445,10 +495,13 @@ app.post('/api/auth/login', async (c) => {
     })
   } catch (error) {
     console.error('登录接口错误:', error)
-    return c.json({
-      success: false,
-      message: '服务器错误'
-    }, 500)
+    return c.json(
+      {
+        success: false,
+        message: '服务器错误'
+      },
+      500
+    )
   }
 })
 
@@ -561,10 +614,14 @@ app.post('/api/auth/github', async (c) => {
     const clientSecret = process.env.GITHUB_CLIENT_SECRET
 
     if (!clientId || !clientSecret) {
-      return c.json({
-        success: false,
-        message: 'GitHub OAuth 未配置，请在 Vercel 环境变量中设置 VITE_GITHUB_CLIENT_ID 和 GITHUB_CLIENT_SECRET'
-      }, 500)
+      return c.json(
+        {
+          success: false,
+          message:
+            'GitHub OAuth 未配置，请在 Vercel 环境变量中设置 VITE_GITHUB_CLIENT_ID 和 GITHUB_CLIENT_SECRET'
+        },
+        500
+      )
     }
 
     // code 换取 access_token
@@ -572,7 +629,7 @@ app.post('/api/auth/github', async (c) => {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Accept': 'application/json'
+        Accept: 'application/json'
       },
       body: JSON.stringify({
         client_id: clientId,
@@ -590,7 +647,7 @@ app.post('/api/auth/github', async (c) => {
     const userResponse = await fetch('https://api.github.com/user', {
       headers: {
         Authorization: `Bearer ${tokenData.access_token}`,
-        'Accept': 'application/vnd.github+json',
+        Accept: 'application/vnd.github+json',
         'User-Agent': 'ChattyPlay'
       }
     })
@@ -659,28 +716,37 @@ app.get('/api/auth/me', async (c) => {
     const token = c.req.header('Authorization')?.replace('Bearer ', '')
 
     if (!token) {
-      return c.json({
-        success: false,
-        message: '未提供认证令牌'
-      }, 401)
+      return c.json(
+        {
+          success: false,
+          message: '未提供认证令牌'
+        },
+        401
+      )
     }
 
     const payload = verifyToken(token)
 
     if (!payload) {
-      return c.json({
-        success: false,
-        message: '无效的认证令牌'
-      }, 401)
+      return c.json(
+        {
+          success: false,
+          message: '无效的认证令牌'
+        },
+        401
+      )
     }
 
     // 查找用户
     const user = await getUserById(payload.userId)
     if (!user) {
-      return c.json({
-        success: false,
-        message: '用户不存在'
-      }, 401)
+      return c.json(
+        {
+          success: false,
+          message: '用户不存在'
+        },
+        401
+      )
     }
 
     const userWithoutPassword: UserWithoutPassword = {
@@ -698,10 +764,13 @@ app.get('/api/auth/me', async (c) => {
     })
   } catch (error) {
     console.error('获取用户信息接口错误:', error)
-    return c.json({
-      success: false,
-      message: '服务器错误'
-    }, 500)
+    return c.json(
+      {
+        success: false,
+        message: '服务器错误'
+      },
+      500
+    )
   }
 })
 
@@ -718,8 +787,9 @@ app.get('/api/goofish-health', async (c) => {
     return c.json({ status: 'unauthorized' }, 401)
   }
 
-  const backendUrl = (process.env.GOOFISH_BACKEND_URL || 'https://wangdsd-chattyplay-goofish.hf.space')
-    .replace(/\/+$/, '')
+  const backendUrl = (
+    process.env.GOOFISH_BACKEND_URL || 'https://wangdsd-chattyplay-goofish.hf.space'
+  ).replace(/\/+$/, '')
   const controller = new AbortController()
   const timeout = setTimeout(() => controller.abort(), 15000)
 
@@ -729,16 +799,22 @@ app.get('/api/goofish-health', async (c) => {
       signal: controller.signal
     })
     const body = await response.json().catch(() => null)
-    return c.json({
-      status: response.ok ? 'ok' : 'unavailable',
-      backendStatus: response.status,
-      backend: body
-    }, response.ok ? 200 : 502)
+    return c.json(
+      {
+        status: response.ok ? 'ok' : 'unavailable',
+        backendStatus: response.status,
+        backend: body
+      },
+      response.ok ? 200 : 502
+    )
   } catch (error) {
-    return c.json({
-      status: 'unavailable',
-      message: error instanceof Error ? error.message : 'Unknown error'
-    }, 502)
+    return c.json(
+      {
+        status: 'unavailable',
+        message: error instanceof Error ? error.message : 'Unknown error'
+      },
+      502
+    )
   } finally {
     clearTimeout(timeout)
   }
@@ -753,12 +829,12 @@ app.post('/api/resolve', async (c) => {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'Referer': `${videoParseBaseURL}/`,
-      'Origin': videoParseBaseURL,
-      'Accept': 'application/json, text/plain, */*',
-      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+      Referer: `${videoParseBaseURL}/`,
+      Origin: videoParseBaseURL,
+      Accept: 'application/json, text/plain, */*',
+      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
     },
-    body: JSON.stringify(body),
+    body: JSON.stringify(body)
   })
 
   const responseData = await response.json()
@@ -781,9 +857,9 @@ app.get('/api/image-proxy', async (c) => {
   try {
     const response = await fetch(imageUrl, {
       headers: {
-        'Referer': 'https://www.bilibili.com/',
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
-      },
+        Referer: 'https://www.bilibili.com/',
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+      }
     })
 
     if (!response.ok) {
@@ -796,14 +872,17 @@ app.get('/api/image-proxy', async (c) => {
     return new Response(imageBuffer, {
       headers: {
         'Content-Type': contentType,
-        'Cache-Control': 'public, max-age=86400',
-      },
+        'Cache-Control': 'public, max-age=86400'
+      }
     })
   } catch (error) {
-    return c.json({
-      error: 'Failed to proxy image',
-      message: error instanceof Error ? error.message : 'Unknown error'
-    }, 500)
+    return c.json(
+      {
+        error: 'Failed to proxy image',
+        message: error instanceof Error ? error.message : 'Unknown error'
+      },
+      500
+    )
   }
 })
 
@@ -816,12 +895,12 @@ app.post('/api/bilibili-download', async (c) => {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'Referer': `${videoParseBaseURL}/`,
-      'Origin': videoParseBaseURL,
-      'Accept': '*/*',
-      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+      Referer: `${videoParseBaseURL}/`,
+      Origin: videoParseBaseURL,
+      Accept: '*/*',
+      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
     },
-    body: JSON.stringify(body),
+    body: JSON.stringify(body)
   })
 
   const contentType = response.headers.get('content-type') || ''
@@ -859,10 +938,11 @@ app.post('/api/bilibili-download', async (c) => {
       status: response.status,
       headers: {
         'Content-Type': contentType,
-        'Content-Disposition': response.headers.get('Content-Disposition') || `attachment; filename="video.mp4"`,
+        'Content-Disposition':
+          response.headers.get('Content-Disposition') || `attachment; filename="video.mp4"`,
         'Content-Length': response.headers.get('Content-Length') || '',
-        'Cache-Control': 'no-cache',
-      },
+        'Cache-Control': 'no-cache'
+      }
     })
   }
 })
@@ -876,12 +956,12 @@ app.post('/api/proxy-download', async (c) => {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'Referer': `${videoParseBaseURL}/`,
-      'Origin': videoParseBaseURL,
-      'Accept': '*/*',
-      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+      Referer: `${videoParseBaseURL}/`,
+      Origin: videoParseBaseURL,
+      Accept: '*/*',
+      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
     },
-    body: JSON.stringify(body),
+    body: JSON.stringify(body)
   })
 
   const contentType = response.headers.get('content-type') || ''
@@ -919,10 +999,11 @@ app.post('/api/proxy-download', async (c) => {
       status: response.status,
       headers: {
         'Content-Type': contentType,
-        'Content-Disposition': response.headers.get('Content-Disposition') || `attachment; filename="video.mp4"`,
+        'Content-Disposition':
+          response.headers.get('Content-Disposition') || `attachment; filename="video.mp4"`,
         'Content-Length': response.headers.get('Content-Length') || '',
-        'Cache-Control': 'no-cache',
-      },
+        'Cache-Control': 'no-cache'
+      }
     })
   }
 })
@@ -939,10 +1020,13 @@ app.post('/api/latex/compile', async (c) => {
     console.log(`[${timestamp}] LaTeX 编译请求`)
 
     if (!code || typeof code !== 'string') {
-      return c.json({
-        success: false,
-        error: '请提供有效的 LaTeX 代码'
-      }, 400)
+      return c.json(
+        {
+          success: false,
+          error: '请提供有效的 LaTeX 代码'
+        },
+        400
+      )
     }
 
     console.log('LaTeX 编译请求:', {
@@ -972,15 +1056,17 @@ app.post('/api/latex/compile', async (c) => {
         const overleafUrl = 'https://compile.overleaf.com/docs'
 
         // 构建文件列表：主文件（图片已嵌入）
-        const requestFiles: any[] = [{
-          name: 'main.tex',
-          content: processedCode
-        }]
+        const requestFiles: any[] = [
+          {
+            name: 'main.tex',
+            content: processedCode
+          }
+        ]
 
         const response = await fetch(overleafUrl, {
           method: 'POST',
           headers: {
-            'Content-Type': 'application/json',
+            'Content-Type': 'application/json'
           },
           body: JSON.stringify({
             compiler: compiler,
@@ -988,7 +1074,7 @@ app.post('/api/latex/compile', async (c) => {
             options: {
               timeout: 60
             }
-          }),
+          })
         })
 
         if (response.ok) {
@@ -1001,8 +1087,8 @@ app.post('/api/latex/compile', async (c) => {
               headers: {
                 'Content-Type': 'application/pdf',
                 'Content-Disposition': 'attachment; filename="document.pdf"',
-                'Access-Control-Allow-Origin': '*',
-              },
+                'Access-Control-Allow-Origin': '*'
+              }
             })
           }
         }
@@ -1036,10 +1122,7 @@ app.post('/api/latex/compile', async (c) => {
         }
 
         if (modifiedCode.includes('\\end{document}')) {
-          modifiedCode = modifiedCode.replace(
-            '\\end{document}',
-            '\\end{CJK*}\n\\end{document}'
-          )
+          modifiedCode = modifiedCode.replace('\\end{document}', '\\end{CJK*}\n\\end{document}')
         }
       }
 
@@ -1049,10 +1132,12 @@ app.post('/api/latex/compile', async (c) => {
       const latexApiUrl = 'https://latex.ytotech.com/builds/sync'
 
       // 构建请求数据 - 使用正确的 resources 格式
-      const resources: any[] = [{
-        main: true,
-        content: modifiedCode
-      }]
+      const resources: any[] = [
+        {
+          main: true,
+          content: modifiedCode
+        }
+      ]
 
       // 添加附加文件（图片等）- 使用正确的格式
       if (files && files.length > 0) {
@@ -1088,9 +1173,9 @@ app.post('/api/latex/compile', async (c) => {
       const response = await fetch(latexApiUrl, {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json',
+          'Content-Type': 'application/json'
         },
-        body: JSON.stringify(requestData),
+        body: JSON.stringify(requestData)
       })
 
       if (response.ok) {
@@ -1103,8 +1188,8 @@ app.post('/api/latex/compile', async (c) => {
             headers: {
               'Content-Type': 'application/pdf',
               'Content-Disposition': 'attachment; filename="document.pdf"',
-              'Access-Control-Allow-Origin': '*',
-            },
+              'Access-Control-Allow-Origin': '*'
+            }
           })
         }
       }
@@ -1114,10 +1199,12 @@ app.post('/api/latex/compile', async (c) => {
     const latexApiUrl = 'https://latex.ytotech.com/builds/sync'
 
     // 构建请求数据 - 使用正确的 resources 格式
-    const resources: any[] = [{
-      main: true,
-      content: processedCode
-    }]
+    const resources: any[] = [
+      {
+        main: true,
+        content: processedCode
+      }
+    ]
 
     // 添加附加文件（图片等）- 使用正确的格式
     if (files && files.length > 0) {
@@ -1153,9 +1240,9 @@ app.post('/api/latex/compile', async (c) => {
     const response = await fetch(latexApiUrl, {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/json',
+        'Content-Type': 'application/json'
       },
-      body: JSON.stringify(requestData),
+      body: JSON.stringify(requestData)
     })
 
     console.log('API 响应状态:', response.status, response.statusText)
@@ -1180,26 +1267,31 @@ app.post('/api/latex/compile', async (c) => {
           'Content-Disposition': 'attachment; filename="document.pdf"',
           'Access-Control-Allow-Origin': '*',
           'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-          'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-        },
+          'Access-Control-Allow-Headers': 'Content-Type, Authorization'
+        }
       })
     }
 
     const errorText = await response.text()
     console.error('非 PDF 响应:', errorText)
-    return c.json({
-      success: false,
-      error: `编译失败，服务器返回非 PDF 内容: ${errorText.substring(0, 200)}`
-    }, 500)
-
+    return c.json(
+      {
+        success: false,
+        error: `编译失败，服务器返回非 PDF 内容: ${errorText.substring(0, 200)}`
+      },
+      500
+    )
   } catch (error) {
     console.error('LaTeX 编译代理错误:', error)
 
     const errorMessage = error instanceof Error ? error.message : '未知错误'
-    return c.json({
-      success: false,
-      error: `LaTeX 编译失败: ${errorMessage}`
-    }, 500)
+    return c.json(
+      {
+        success: false,
+        error: `LaTeX 编译失败: ${errorMessage}`
+      },
+      500
+    )
   }
 })
 
@@ -1207,9 +1299,12 @@ app.post('/api/latex/compile', async (c) => {
 app.get('/api/latex/health', async (c) => {
   try {
     const testCode = '\\documentclass{article}\\begin{document}Hello World\\end{document}'
-    const response = await fetch(`https://latex.ytotech.com/builds/sync?content=${encodeURIComponent(testCode)}`, {
-      method: 'GET',
-    })
+    const response = await fetch(
+      `https://latex.ytotech.com/builds/sync?content=${encodeURIComponent(testCode)}`,
+      {
+        method: 'GET'
+      }
+    )
 
     return c.json({
       status: response.ok ? 'available' : 'unavailable',
@@ -1217,36 +1312,43 @@ app.get('/api/latex/health', async (c) => {
       timestamp: new Date().toISOString()
     })
   } catch (error) {
-    return c.json({
-      status: 'error',
-      error: error instanceof Error ? error.message : '未知错误',
-      timestamp: new Date().toISOString()
-    }, 503)
+    return c.json(
+      {
+        status: 'error',
+        error: error instanceof Error ? error.message : '未知错误',
+        timestamp: new Date().toISOString()
+      },
+      503
+    )
   }
 })
 
-// One Vercel entry handles both Hono HTTP routes and SSH WebSocket upgrades.
+// 同一个 Vercel 入口处理 Hono 的 HTTP 路由和 SSH 的 WebSocket 升级请求。
 const httpListener = getRequestListener(app.fetch)
 const sshEndpoint = createSshServer({
   secret: sshSigningSecret(JWT_SECRET),
   paths: ['/api/terminal-ssh', '/api/index.ts'],
-  allowOrigin: origin => {
-    try { return (process.env.JWT_SECRET || '').length >= 32 && new URL(origin).protocol === 'https:' } catch { return false }
+  allowOrigin: (origin) => {
+    try {
+      return (process.env.JWT_SECRET || '').length >= 32 && new URL(origin).protocol === 'https:'
+    } catch {
+      return false
+    }
   },
   resolveTarget: resolveSshTarget,
   createClient: () => new ssh2.Client(),
   maxDurationMs: 285000,
   requestListener: (request, response) => {
-    // Vercel terminates TLS before forwarding the Node HTTP request.
-    // Preserve HTTPS for Hono's same-origin checks and WSS URL generation.
+    // Vercel 会先终止 TLS 连接，再将 HTTP 请求转发给 Node。
+    // 保留 HTTPS 协议，以便 Hono 校验同源请求并生成 WSS 地址。
     if (process.env.VERCEL && request.url?.startsWith('/') && request.headers.host) {
       request.url = `https://${request.headers.host}${request.url}`
     }
     void httpListener(request, response)
-  },
+  }
 })
 
-// Vercel owns the listener. Binding here interferes with its production adapter.
+// 由 Vercel 管理监听端口，自行绑定会影响生产环境适配器。
 export const config = { supportsResponseStreaming: true }
 export { app }
 export default sshEndpoint.server

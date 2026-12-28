@@ -10,6 +10,7 @@ import {
   LogoutOutlined,
   MenuOutlined,
   ReadOutlined,
+  TrophyOutlined,
   GoldOutlined,
   AndroidOutlined,
   NodeIndexOutlined,
@@ -51,8 +52,28 @@ const NavbarContainer = styled.nav`
     color: #667eea !important;
   }
 
-  @media (max-width: 768px) {
-    padding: 0 16px;
+  /* 剩余空间均分到可见菜单项两侧，长文案仍可自动折叠。 */
+  .ant-menu-horizontal {
+    justify-content: space-around;
+    max-width: 1240px;
+
+    /* Ant Design 的清浮动伪元素会参与弹性布局，在第一项前后多占一份间距。 */
+    &::before,
+    &::after {
+      content: none;
+    }
+  }
+
+  .ant-menu-horizontal > :is(.ant-menu-item, .ant-menu-submenu) {
+    padding-inline: 8px;
+
+    &::after {
+      inset-inline: 8px;
+    }
+
+    .ant-menu-title-content {
+      margin-inline-start: 8px;
+    }
   }
 `
 
@@ -63,7 +84,8 @@ const Logo = styled.div`
   font-size: 1.2rem;
   font-weight: bold;
   color: #667eea;
-  padding: 0 24px;
+  flex: none;
+  white-space: nowrap;
   cursor: pointer;
   transition: all 0.3s ease;
 
@@ -78,7 +100,7 @@ const Logo = styled.div`
   }
 
   @media (max-width: 768px) {
-    padding: 0;
+    gap: 6px;
     font-size: 1rem;
 
     img {
@@ -92,11 +114,35 @@ const NavbarContent = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 16px;
   height: 64px;
-  padding: 0 24px;
+  padding: 0 clamp(16px, 1.65vw, 32px);
+
+  > .ant-menu {
+    flex: 1 1 0;
+    min-width: 0;
+  }
 
   @media (max-width: 768px) {
-    padding: 0 16px;
+    padding: 0 12px;
+    gap: 8px;
+  }
+
+  @media (max-width: 310px) {
+    ${Logo} span {
+      display: none;
+    }
+  }
+`
+
+const NavbarActions = styled.div`
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+
+  @media (max-width: 420px) {
+    gap: 4px;
   }
 `
 
@@ -106,6 +152,16 @@ const LogoutButton = styled(Button)`
   padding: 0 20px;
   font-weight: 500;
   transition: all 0.3s ease;
+
+  @media (max-width: 420px) {
+    width: 32px;
+    padding: 0;
+    gap: 0;
+
+    .logout-label {
+      display: none;
+    }
+  }
 
   &:hover {
     transform: translateY(-2px);
@@ -153,11 +209,15 @@ const Navbar: React.FC = () => {
   const location = useLocation()
   const navigate = useNavigate()
   const [drawerVisible, setDrawerVisible] = useState(false)
-  const [isMobile, setIsMobile] = useState(false)
+  const [isMobile, setIsMobile] = useState(() => window.innerWidth <= 768)
   const [isLoggedIn, setIsLoggedIn] = useState(false)
   const getDisplayName = () => {
     const provider = localStorage.getItem('authProvider')
-    return provider === 'google' ? 'Google' : provider === 'github' ? 'Github' : localStorage.getItem('username') || ''
+    return provider === 'google'
+      ? 'Google'
+      : provider === 'github'
+        ? 'Github'
+        : localStorage.getItem('username') || ''
   }
   const [username, setUsername] = useState<string>(getDisplayName)
 
@@ -212,6 +272,7 @@ const Navbar: React.FC = () => {
     { key: '/markmap', label: t('nav.aimarkmap'), icon: <NodeIndexOutlined /> },
     { key: '/concert', label: t('nav.concert'), icon: <IoMicOutline /> },
     { key: '/news', label: t('nav.news'), icon: <NotificationOutlined /> },
+    { key: '/shangan', label: t('nav.shangan'), icon: <TrophyOutlined /> },
     { key: '/about', label: t('nav.about'), icon: <UserOutlined /> }
   ]
 
@@ -254,9 +315,9 @@ const Navbar: React.FC = () => {
     }
   ]
 
-  const currentKey = menuItems.find(({ key }) =>
-    location.pathname === key || location.pathname.startsWith(`${key}/`)
-  )?.key ?? location.pathname
+  const currentKey =
+    menuItems.find(({ key }) => location.pathname === key || location.pathname.startsWith(`${key}/`))?.key ??
+    location.pathname
 
   // 移动端视图
   if (isMobile) {
@@ -267,11 +328,12 @@ const Navbar: React.FC = () => {
             <img src={logoImage} alt="Logo" />
             <span>ChattyPlay</span>
           </Logo>
-          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+          <NavbarActions>
             <Dropdown menu={{ items: languageItems }} placement="bottomRight">
               <Button
                 type="text"
-                icon={<img src={translateImage} style={{ transform: 'scale(0.8)' }} />}
+                aria-label={t('nav.language')}
+                icon={<img src={translateImage} alt="" width={24} height={24} />}
                 style={{ fontSize: '1.2rem' }}
               />
             </Dropdown>
@@ -282,8 +344,9 @@ const Navbar: React.FC = () => {
                   icon={<LogoutOutlined />}
                   onClick={handleLogout}
                   size="small"
+                  aria-label={t('nav.logout')}
                 >
-                  {t('nav.logout')}
+                  <span className="logout-label">{t('nav.logout')}</span>
                 </LogoutButton>
                 <Dropdown
                   menu={{ items: [] }}
@@ -304,11 +367,12 @@ const Navbar: React.FC = () => {
             )}
             <Button
               type="text"
+              aria-label={t('nav.navigationMenu')}
               icon={<MenuOutlined />}
               onClick={() => setDrawerVisible(true)}
               style={{ fontSize: '1.5rem' }}
             />
-          </div>
+          </NavbarActions>
         </NavbarContent>
 
         <Drawer
@@ -343,14 +407,15 @@ const Navbar: React.FC = () => {
           selectedKeys={[currentKey]}
           onClick={handleMenuClick}
           items={menuItems}
-          style={{ flex: 1, border: 'none', height: '64px', lineHeight: '64px' }}
+          style={{ border: 'none', height: '64px', lineHeight: '64px' }}
         />
 
-        <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+        <NavbarActions>
           <Dropdown menu={{ items: languageItems }} placement="bottomRight">
             <Button
               type="text"
-              icon={<img src={translateImage} style={{ transform: 'scale(0.8)' }} />}
+              aria-label={t('nav.language')}
+              icon={<img src={translateImage} alt="" width={24} height={24} />}
               style={{ fontSize: '1.2rem' }}
             />
           </Dropdown>
@@ -401,7 +466,7 @@ const Navbar: React.FC = () => {
               {t('nav.login')}
             </Button>
           )}
-        </div>
+        </NavbarActions>
       </NavbarContent>
     </NavbarContainer>
   )

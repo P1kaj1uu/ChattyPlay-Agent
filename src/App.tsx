@@ -42,6 +42,25 @@ import Markmap from './pages/Markmap'
 import Latex from './pages/Latex'
 import Markdown from './pages/Markdown'
 import News from './pages/News'
+import ShanganLoading from './components/shangan/ShanganLoading'
+
+const Shangan = React.lazy(() => import('./pages/Shangan'))
+
+const dataEnabled = import.meta.env.PROD && import.meta.env.MODE === 'production'
+
+function ShanganRoute() {
+  const [showSplash, setShowSplash] = useState(dataEnabled)
+  const finishSplash = React.useCallback(() => setShowSplash(false), [])
+
+  return (
+    <>
+      {showSplash && <ShanganLoading onFinish={finishSplash} />}
+      <React.Suspense fallback={<Spin />}>
+        <Shangan dataEnabled={dataEnabled} />
+      </React.Suspense>
+    </>
+  )
+}
 
 // 公开路由
 const publicRoutes = ['/']
@@ -62,7 +81,9 @@ NProgress.configure({
 const AppContent: React.FC = () => {
   const location = useLocation()
   const navigate = useNavigate()
-  const [loading, setLoading] = useState(() => !(location.pathname === '/' && new URLSearchParams(location.search).get('code')))
+  const [loading, setLoading] = useState(
+    () => !(location.pathname === '/' && new URLSearchParams(location.search).get('code'))
+  )
 
   // 判断是否是首页
   const isHomePage = location.pathname === '/home'
@@ -71,17 +92,31 @@ const AppContent: React.FC = () => {
   // 路由守卫：检查是否登录
   useEffect(() => {
     // 如果是移动端、生产环境下访问监工路由且已登录，重定向到首页
-    if (process.env.NODE_ENV === 'production' && workerAgentRoutes.includes(location.pathname) && isMobileDevice() && isAuthenticated()) {
+    if (
+      process.env.NODE_ENV === 'production' &&
+      workerAgentRoutes.includes(location.pathname) &&
+      isMobileDevice() &&
+      isAuthenticated()
+    ) {
       navigate('/home', { replace: true })
       return
     }
     // 如果是移动端、生产环境下访问监工路由且未登录，重定向到登录页
-    if (process.env.NODE_ENV === 'production' && workerAgentRoutes.includes(location.pathname) && isMobileDevice() && !isAuthenticated()) {
+    if (
+      process.env.NODE_ENV === 'production' &&
+      workerAgentRoutes.includes(location.pathname) &&
+      isMobileDevice() &&
+      !isAuthenticated()
+    ) {
       navigate('/', { replace: true })
       return
     }
     // 如果已登录且在登录页，跳转到首页
-    if (publicRoutes.includes(location.pathname) && isAuthenticated() && !new URLSearchParams(location.search).get('code')) {
+    if (
+      publicRoutes.includes(location.pathname) &&
+      isAuthenticated() &&
+      !new URLSearchParams(location.search).get('code')
+    ) {
       navigate('/home', { replace: true })
       return
     }
@@ -126,42 +161,50 @@ const AppContent: React.FC = () => {
 
   if (loading) {
     return (
-      <div style={{
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'center',
-        height: '100vh',
-        background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-        position: 'relative',
-        overflow: 'hidden'
-      }}>
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          height: '100vh',
+          background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+          position: 'relative',
+          overflow: 'hidden'
+        }}
+      >
         {/* 背景动画效果 */}
-        <div style={{
-          position: 'absolute',
-          width: '200%',
-          height: '200%',
-          background: 'radial-gradient(circle, rgba(255,255,255,0.1) 1px, transparent 1px)',
-          backgroundSize: '50px 50px',
-          animation: 'moveBackground 20s linear infinite'
-        }} />
+        <div
+          style={{
+            position: 'absolute',
+            width: '200%',
+            height: '200%',
+            background: 'radial-gradient(circle, rgba(255,255,255,0.1) 1px, transparent 1px)',
+            backgroundSize: '50px 50px',
+            animation: 'moveBackground 20s linear infinite'
+          }}
+        />
         <style>{`
           @keyframes moveBackground {
             0% { transform: translate(0, 0); }
             100% { transform: translate(-50px, -50px); }
           }
         `}</style>
-        <div style={{
-          textAlign: 'center',
-          zIndex: 1,
-          animation: 'fadeIn 0.5s ease-out'
-        }}>
+        <div
+          style={{
+            textAlign: 'center',
+            zIndex: 1,
+            animation: 'fadeIn 0.5s ease-out'
+          }}
+        >
           <Spin size="large" />
-          <div style={{
-            marginTop: '16px',
-            color: '#fff',
-            fontSize: '1.1rem',
-            animation: 'pulse 1.5s ease-in-out infinite'
-          }}>
+          <div
+            style={{
+              marginTop: '16px',
+              color: '#fff',
+              fontSize: '1.1rem',
+              animation: 'pulse 1.5s ease-in-out infinite'
+            }}
+          >
             加载中...
           </div>
         </div>
@@ -194,24 +237,27 @@ const AppContent: React.FC = () => {
     <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
       <ClickEffect />
       <Navbar />
-      <main style={{
-        flex: 1,
-        paddingTop: '64px',
-        transition: 'padding-top 0.3s ease',
-        backgroundColor: '#f5f5f5'
-      }}>
+      <main
+        style={{
+          flex: 1,
+          paddingTop: '64px',
+          transition: 'padding-top 0.3s ease',
+          backgroundColor: '#f5f5f5'
+        }}
+      >
         <Routes>
           <Route path="/home" element={<Home />} />
           <Route path="/gpt" element={<Assistant />} />
           <Route path="/video" element={<Video />} />
           <Route path="/music" element={<Navigate to="/video?tab=music" replace />} />
-          <Route path="/cartoon" element={<Cartoon />} />
-          <Route path="/cartoon/:id" element={<CartoonDetail />} />
-          <Route path="/cartoon/chapter/:comicId" element={<CartoonChapter />} />
+          <Route path="/cartoon" element={<Cartoon dataEnabled={dataEnabled} />} />
+          <Route path="/cartoon/:id" element={<CartoonDetail dataEnabled={dataEnabled} />} />
+          <Route path="/cartoon/chapter/:comicId" element={<CartoonChapter dataEnabled={dataEnabled} />} />
           <Route path="/gold" element={<Gold />} />
           <Route path="/trans" element={<Trans />} />
           <Route path="/help" element={<Help />} />
           <Route path="/news" element={<News />} />
+          <Route path="/shangan/*" element={<ShanganRoute />} />
           <Route path="/about" element={<About />} />
           <Route path="/papers" element={<PaperListPage />} />
           <Route path="/markmap" element={<Markmap />} />
@@ -237,7 +283,11 @@ const AppContent: React.FC = () => {
       {!isLoginPage && !isConcertPage && !location.pathname.includes('/goofish') && <Footer />}
       {/* 只在 /home 路由下渲染看板娘 */}
       {isHomePage && <Live2DDashboard isVisible={true} />}
-      {isAuthenticated() && !isMobileDevice() && !isHomePage && !isConcertPage && location.pathname !== '/about' && <WechatSupport />}
+      {isAuthenticated() &&
+        !isMobileDevice() &&
+        !isHomePage &&
+        !isConcertPage &&
+        location.pathname !== '/about' && <WechatSupport />}
     </div>
   )
 }

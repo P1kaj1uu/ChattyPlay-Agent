@@ -1,3 +1,5 @@
+import { createPayRoutes } from './payApi'
+import { createShanganRoutes } from './shanganApi'
 import { createFortuneRoutes } from './fortuneApi.js'
 import { createImageRoutes } from './imageApi'
 import { createModel3dRoutes } from './model3dApi'
@@ -37,7 +39,7 @@ const app = new Hono()
 const nodeWS = createNodeWebSocket({ app })
 const { upgradeWebSocket, injectWebSocket } = nodeWS
 
-// Goofish ClientManager
+// 闲鱼客户端管理器
 let clientManager: ClientManager
 
 // 初始化 Goofish
@@ -122,25 +124,40 @@ const localIP = getLocalIP()
 
 // 环境判断
 const isDev = process.env.NODE_ENV !== 'production'
-for (const [key, value] of Object.entries({ ...loadEnv(isDev ? 'development' : 'production', process.cwd(), 'DRAMA_'), ...loadEnv(isDev ? 'development' : 'production', process.cwd(), 'ARK_'), ...loadEnv(isDev ? 'development' : 'production', process.cwd(), 'VITE_AI_'), ...loadEnv(isDev ? 'development' : 'production', process.cwd(), 'VITE_OPENAI_'), ...loadEnv(isDev ? 'development' : 'production', process.cwd(), 'FORTUNE_') })) process.env[key] ??= value
+for (const [key, value] of Object.entries({
+  ...loadEnv(isDev ? 'development' : 'production', process.cwd(), 'IDATARIVER_'),
+  ...loadEnv(isDev ? 'development' : 'production', process.cwd(), 'DRAMA_'),
+  ...loadEnv(isDev ? 'development' : 'production', process.cwd(), 'ARK_'),
+  ...loadEnv(isDev ? 'development' : 'production', process.cwd(), 'VITE_AI_'),
+  ...loadEnv(isDev ? 'development' : 'production', process.cwd(), 'VITE_OPENAI_'),
+  ...loadEnv(isDev ? 'development' : 'production', process.cwd(), 'FORTUNE_')
+}))
+  process.env[key] ??= value
 const concertEnv = loadEnv(isDev ? 'development' : 'production', process.cwd(), 'VITE_CONCERT_')
 for (const [key, value] of Object.entries(concertEnv)) process.env[key] ??= value
-const videoParseBaseURL = (process.env.VIDEO_PARSE_API_BASE_URL || loadEnv(isDev ? 'development' : 'production', process.cwd(), 'VIDEO_PARSE_').VIDEO_PARSE_API_BASE_URL || '').replace(/\/+$/, '')
+const videoParseBaseURL = (
+  process.env.VIDEO_PARSE_API_BASE_URL ||
+  loadEnv(isDev ? 'development' : 'production', process.cwd(), 'VIDEO_PARSE_').VIDEO_PARSE_API_BASE_URL ||
+  ''
+).replace(/\/+$/, '')
 
-// CORS 配置
-app.use('/*', cors({
-  origin: isDev
-    ? '*'
-    : ['http://123.60.91.107'],
-  allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
-  allowHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
-  credentials: true,
-  maxAge: 86400,
-}))
+// 跨域资源共享（CORS） 配置
+app.use(
+  '/*',
+  cors({
+    origin: isDev ? '*' : ['http://123.60.91.107'],
+    allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
+    allowHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
+    credentials: true,
+    maxAge: 86400
+  })
+)
 
 // 日志中间件
 app.use('/*', logger())
 app.route('/api/concert', createConcertRoutes())
+app.route('/api/pay', createPayRoutes())
+app.route('/api/shangan', createShanganRoutes())
 app.route('/api/drama', createDramaRoutes())
 app.route('/api/images', createImageRoutes())
 app.route('/api/model3d', createModel3dRoutes())
@@ -156,7 +173,10 @@ app.use('/*', async (c, next) => {
 })
 
 // WebSocket 推送端点
-app.get('/ws', upgradeWebSocket(() => createWSPushHandler(() => clientManager)))
+app.get(
+  '/ws',
+  upgradeWebSocket(() => createWSPushHandler(() => clientManager))
+)
 
 // 健康检查
 app.get('/health', (c) => {
@@ -189,7 +209,7 @@ app.get('/api/info', (c) => {
       '/api/workflows': 'Workflow management',
       '/api/logs': 'System logs',
       '/api/auth': 'User authentication (login, register)',
-      '/api/info': 'This endpoint',
+      '/api/info': 'This endpoint'
     },
     timestamp: new Date().toISOString()
   })
@@ -220,10 +240,13 @@ app.post('/api/latex/compile', async (c) => {
     console.log(`[${timestamp}] LaTeX 编译请求`)
 
     if (!code || typeof code !== 'string') {
-      return c.json({
-        success: false,
-        error: '请提供有效的 LaTeX 代码'
-      }, 400)
+      return c.json(
+        {
+          success: false,
+          error: '请提供有效的 LaTeX 代码'
+        },
+        400
+      )
     }
 
     console.log('LaTeX 编译请求:', {
@@ -253,17 +276,19 @@ app.post('/api/latex/compile', async (c) => {
         const overleafUrl = 'https://compile.overleaf.com/docs'
 
         // 构建文件列表：主文件（图片已嵌入）
-        const requestFiles: any[] = [{
-          name: 'main.tex',
-          content: processedCode
-        }]
+        const requestFiles: any[] = [
+          {
+            name: 'main.tex',
+            content: processedCode
+          }
+        ]
 
         // 不再需要添加附加文件，因为图片已经嵌入到代码中
 
         const response = await fetch(overleafUrl, {
           method: 'POST',
           headers: {
-            'Content-Type': 'application/json',
+            'Content-Type': 'application/json'
           },
           body: JSON.stringify({
             compiler: compiler,
@@ -271,7 +296,7 @@ app.post('/api/latex/compile', async (c) => {
             options: {
               timeout: 60
             }
-          }),
+          })
         })
 
         if (response.ok) {
@@ -284,8 +309,8 @@ app.post('/api/latex/compile', async (c) => {
               headers: {
                 'Content-Type': 'application/pdf',
                 'Content-Disposition': 'attachment; filename="document.pdf"',
-                'Access-Control-Allow-Origin': '*',
-              },
+                'Access-Control-Allow-Origin': '*'
+              }
             })
           }
         }
@@ -295,7 +320,7 @@ app.post('/api/latex/compile', async (c) => {
 
       // 方案2: 修改LaTeX代码以使用更通用的字体设置
       console.log('尝试修改LaTeX代码以支持中文')
-      let modifiedCode = processedCode  // 使用已经处理过（包含图片）的代码
+      let modifiedCode = processedCode // 使用已经处理过（包含图片）的代码
 
       // 如果代码中没有ctex相关包，添加中文支持
       if (!processedCode.includes('ctex') && !processedCode.includes('CJK')) {
@@ -319,10 +344,7 @@ app.post('/api/latex/compile', async (c) => {
         }
 
         if (modifiedCode.includes('\\end{document}')) {
-          modifiedCode = modifiedCode.replace(
-            '\\end{document}',
-            '\\end{CJK*}\n\\end{document}'
-          )
+          modifiedCode = modifiedCode.replace('\\end{document}', '\\end{CJK*}\n\\end{document}')
         }
       }
 
@@ -332,10 +354,12 @@ app.post('/api/latex/compile', async (c) => {
       const latexApiUrl = 'https://latex.ytotech.com/builds/sync'
 
       // 构建请求数据 - 使用正确的 resources 格式
-      const resources: any[] = [{
-        main: true,
-        content: modifiedCode
-      }]
+      const resources: any[] = [
+        {
+          main: true,
+          content: modifiedCode
+        }
+      ]
 
       // 添加附加文件（图片等）- 使用正确的格式
       if (files && files.length > 0) {
@@ -373,9 +397,9 @@ app.post('/api/latex/compile', async (c) => {
       const response = await fetch(latexApiUrl, {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json',
+          'Content-Type': 'application/json'
         },
-        body: JSON.stringify(requestData),
+        body: JSON.stringify(requestData)
       })
 
       if (response.ok) {
@@ -388,8 +412,8 @@ app.post('/api/latex/compile', async (c) => {
             headers: {
               'Content-Type': 'application/pdf',
               'Content-Disposition': 'attachment; filename="document.pdf"',
-              'Access-Control-Allow-Origin': '*',
-            },
+              'Access-Control-Allow-Origin': '*'
+            }
           })
         }
       }
@@ -399,10 +423,12 @@ app.post('/api/latex/compile', async (c) => {
     const latexApiUrl = 'https://latex.ytotech.com/builds/sync'
 
     // 构建请求数据 - 使用正确的 resources 格式
-    const resources: any[] = [{
-      main: true,
-      content: processedCode
-    }]
+    const resources: any[] = [
+      {
+        main: true,
+        content: processedCode
+      }
+    ]
 
     // 添加附加文件（图片等）- 使用正确的格式
     if (files && files.length > 0) {
@@ -440,9 +466,9 @@ app.post('/api/latex/compile', async (c) => {
     const response = await fetch(latexApiUrl, {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/json',
+        'Content-Type': 'application/json'
       },
-      body: JSON.stringify(requestData),
+      body: JSON.stringify(requestData)
     })
 
     console.log('API 响应状态:', response.status, response.statusText)
@@ -467,26 +493,31 @@ app.post('/api/latex/compile', async (c) => {
           'Content-Disposition': 'attachment; filename="document.pdf"',
           'Access-Control-Allow-Origin': '*',
           'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-          'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-        },
+          'Access-Control-Allow-Headers': 'Content-Type, Authorization'
+        }
       })
     }
 
     const errorText = await response.text()
     console.error('非 PDF 响应:', errorText)
-    return c.json({
-      success: false,
-      error: `编译失败，服务器返回非 PDF 内容: ${errorText.substring(0, 200)}`
-    }, 500)
-
+    return c.json(
+      {
+        success: false,
+        error: `编译失败，服务器返回非 PDF 内容: ${errorText.substring(0, 200)}`
+      },
+      500
+    )
   } catch (error) {
     console.error('LaTeX 编译代理错误:', error)
 
     const errorMessage = error instanceof Error ? error.message : '未知错误'
-    return c.json({
-      success: false,
-      error: `LaTeX 编译失败: ${errorMessage}`
-    }, 500)
+    return c.json(
+      {
+        success: false,
+        error: `LaTeX 编译失败: ${errorMessage}`
+      },
+      500
+    )
   }
 })
 
@@ -494,9 +525,12 @@ app.post('/api/latex/compile', async (c) => {
 app.get('/api/latex/health', async (c) => {
   try {
     const testCode = '\\documentclass{article}\\begin{document}Hello World\\end{document}'
-    const response = await fetch(`https://latex.ytotech.com/builds/sync?content=${encodeURIComponent(testCode)}`, {
-      method: 'GET',
-    })
+    const response = await fetch(
+      `https://latex.ytotech.com/builds/sync?content=${encodeURIComponent(testCode)}`,
+      {
+        method: 'GET'
+      }
+    )
 
     return c.json({
       status: response.ok ? 'available' : 'unavailable',
@@ -504,11 +538,14 @@ app.get('/api/latex/health', async (c) => {
       timestamp: new Date().toISOString()
     })
   } catch (error) {
-    return c.json({
-      status: 'error',
-      error: error instanceof Error ? error.message : '未知错误',
-      timestamp: new Date().toISOString()
-    }, 503)
+    return c.json(
+      {
+        status: 'error',
+        error: error instanceof Error ? error.message : '未知错误',
+        timestamp: new Date().toISOString()
+      },
+      503
+    )
   }
 })
 
@@ -524,12 +561,12 @@ app.post('/api/resolve', async (c) => {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Referer': `${videoParseBaseURL}/`,
-        'Origin': videoParseBaseURL,
-        'Accept': 'application/json, text/plain, */*',
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+        Referer: `${videoParseBaseURL}/`,
+        Origin: videoParseBaseURL,
+        Accept: 'application/json, text/plain, */*',
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
       },
-      body: JSON.stringify(body),
+      body: JSON.stringify(body)
     })
 
     const responseData = await response.json()
@@ -543,10 +580,13 @@ app.post('/api/resolve', async (c) => {
     return c.json(responseData, response.status as any)
   } catch (error) {
     console.error('[Video API] 错误:', error)
-    return c.json({
-      error: '视频解析失败',
-      message: error instanceof Error ? error.message : 'Unknown error'
-    }, 500)
+    return c.json(
+      {
+        error: '视频解析失败',
+        message: error instanceof Error ? error.message : 'Unknown error'
+      },
+      500
+    )
   }
 })
 
@@ -563,9 +603,9 @@ app.get('/api/image-proxy', async (c) => {
 
     const response = await fetch(imageUrl, {
       headers: {
-        'Referer': 'https://www.bilibili.com/',
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
-      },
+        Referer: 'https://www.bilibili.com/',
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+      }
     })
 
     if (!response.ok) {
@@ -578,15 +618,18 @@ app.get('/api/image-proxy', async (c) => {
     return new Response(imageBuffer, {
       headers: {
         'Content-Type': contentType,
-        'Cache-Control': 'public, max-age=86400', // 缓存1天
-      },
+        'Cache-Control': 'public, max-age=86400' // 缓存1天
+      }
     })
   } catch (error) {
     console.error('[Image Proxy] 错误:', error)
-    return c.json({
-      error: 'Failed to proxy image',
-      message: error instanceof Error ? error.message : 'Unknown error'
-    }, 500)
+    return c.json(
+      {
+        error: 'Failed to proxy image',
+        message: error instanceof Error ? error.message : 'Unknown error'
+      },
+      500
+    )
   }
 })
 
@@ -602,12 +645,12 @@ app.post('/api/bilibili-download', async (c) => {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Referer': `${videoParseBaseURL}/`,
-        'Origin': videoParseBaseURL,
-        'Accept': '*/*',
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+        Referer: `${videoParseBaseURL}/`,
+        Origin: videoParseBaseURL,
+        Accept: '*/*',
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
       },
-      body: JSON.stringify(body),
+      body: JSON.stringify(body)
     })
 
     console.log('[Bilibili Download] 下载响应:', response.status, response.headers.get('content-type'))
@@ -652,18 +695,22 @@ app.post('/api/bilibili-download', async (c) => {
         status: response.status,
         headers: {
           'Content-Type': contentType,
-          'Content-Disposition': response.headers.get('Content-Disposition') || `attachment; filename="video.mp4"`,
+          'Content-Disposition':
+            response.headers.get('Content-Disposition') || `attachment; filename="video.mp4"`,
           'Content-Length': response.headers.get('Content-Length') || '',
-          'Cache-Control': 'no-cache',
-        },
+          'Cache-Control': 'no-cache'
+        }
       })
     }
   } catch (error) {
     console.error('[Bilibili Download] 错误:', error)
-    return c.json({
-      error: 'B站视频下载失败',
-      message: error instanceof Error ? error.message : 'Unknown error'
-    }, 500)
+    return c.json(
+      {
+        error: 'B站视频下载失败',
+        message: error instanceof Error ? error.message : 'Unknown error'
+      },
+      500
+    )
   }
 })
 
@@ -679,12 +726,12 @@ app.post('/api/proxy-download', async (c) => {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Referer': `${videoParseBaseURL}/`,
-        'Origin': videoParseBaseURL,
-        'Accept': '*/*',
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+        Referer: `${videoParseBaseURL}/`,
+        Origin: videoParseBaseURL,
+        Accept: '*/*',
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
       },
-      body: JSON.stringify(body),
+      body: JSON.stringify(body)
     })
 
     console.log('[Douyin Download] 下载响应:', response.status, response.headers.get('content-type'))
@@ -729,56 +776,83 @@ app.post('/api/proxy-download', async (c) => {
         status: response.status,
         headers: {
           'Content-Type': contentType,
-          'Content-Disposition': response.headers.get('Content-Disposition') || `attachment; filename="${body.filename || 'video.mp4'}"`,
+          'Content-Disposition':
+            response.headers.get('Content-Disposition') ||
+            `attachment; filename="${body.filename || 'video.mp4'}"`,
           'Content-Length': response.headers.get('Content-Length') || '',
-          'Cache-Control': 'no-cache',
-        },
+          'Cache-Control': 'no-cache'
+        }
       })
     }
   } catch (error) {
     console.error('[Douyin Download] 错误:', error)
-    return c.json({
-      error: '抖音视频下载失败',
-      message: error instanceof Error ? error.message : 'Unknown error'
-    }, 500)
+    return c.json(
+      {
+        error: '抖音视频下载失败',
+        message: error instanceof Error ? error.message : 'Unknown error'
+      },
+      500
+    )
   }
 })
 
 // 代理配置映射
-const PROXY_CONFIG: Record<string, {
-  target: string
-  pathRewrite: string
-  timeout?: number
-  headers?: Record<string, string>
-}> = {
+const PROXY_CONFIG: Record<
+  string,
+  {
+    target: string
+    pathRewrite: string
+    timeout?: number
+    headers?: Record<string, string>
+  }
+> = {
   '/api/translate': {
     target: 'https://fanyi-api.baidu.com/api/trans/vip',
     pathRewrite: '/translate',
     timeout: 10000,
     headers: {
-      'Referer': 'https://fanyi.baidu.com/',
-      'Origin': 'https://fanyi.baidu.com',
-    },
+      Referer: 'https://fanyi.baidu.com/',
+      Origin: 'https://fanyi.baidu.com'
+    }
   },
   '/api/bcomic': {
-    target: (process.env.BCOMIC_API_BASE_URL || loadEnv(isDev ? 'development' : 'production', process.cwd(), 'BCOMIC_').BCOMIC_API_BASE_URL || '').replace(/\/+$/, ''),
+    target: (
+      process.env.BCOMIC_API_BASE_URL ||
+      loadEnv(isDev ? 'development' : 'production', process.cwd(), 'BCOMIC_').BCOMIC_API_BASE_URL ||
+      ''
+    ).replace(/\/+$/, ''),
     pathRewrite: '/bcomic',
-    timeout: 30000,
+    timeout: 30000
   },
   '/api/netease': {
     target: 'https://netease-cloud-music-api.fe-mm.com',
     pathRewrite: '',
     timeout: 10000,
     headers: {
-      'Referer': 'https://netease-cloud-music-api.fe-mm.com/',
-    },
-  },
+      Referer: 'https://netease-cloud-music-api.fe-mm.com/'
+    }
+  }
 }
 
 // 匹配代理目标（优先匹配最长路径）
-function matchProxyTarget(path: string): { prefix: string; config: typeof PROXY_CONFIG[keyof typeof PROXY_CONFIG] } | null {
+function matchProxyTarget(
+  path: string
+): { prefix: string; config: (typeof PROXY_CONFIG)[keyof typeof PROXY_CONFIG] } | null {
   // 排除 Goofish 路由和认证路由
-  const goofishRoutes = ['/api/accounts', '/api/goods', '/api/messages', '/api/conversations', '/api/logs', '/api/autoreply', '/api/orders', '/api/autosell', '/api/workflows', '/api/status', '/api/auth', '/ws']
+  const goofishRoutes = [
+    '/api/accounts',
+    '/api/goods',
+    '/api/messages',
+    '/api/conversations',
+    '/api/logs',
+    '/api/autoreply',
+    '/api/orders',
+    '/api/autosell',
+    '/api/workflows',
+    '/api/status',
+    '/api/auth',
+    '/ws'
+  ]
   for (const route of goofishRoutes) {
     if (path.startsWith(route)) {
       return null
@@ -812,7 +886,20 @@ app.all('/api/*', async (c, next) => {
   console.log(`[Proxy] ${method} ${path}`)
 
   // 检查是否是 goofish 路由，如果是则跳过代理处理，让下一个处理程序处理
-  const goofishRoutes = ['/api/accounts', '/api/goods', '/api/messages', '/api/conversations', '/api/logs', '/api/autoreply', '/api/orders', '/api/autosell', '/api/workflows', '/api/status', '/api/info', '/api/auth']
+  const goofishRoutes = [
+    '/api/accounts',
+    '/api/goods',
+    '/api/messages',
+    '/api/conversations',
+    '/api/logs',
+    '/api/autoreply',
+    '/api/orders',
+    '/api/autosell',
+    '/api/workflows',
+    '/api/status',
+    '/api/info',
+    '/api/auth'
+  ]
   for (const route of goofishRoutes) {
     if (path.startsWith(route)) {
       // 这是一个 goofish 路由，让下一个处理程序处理
@@ -829,7 +916,7 @@ app.all('/api/*', async (c, next) => {
       {
         error: 'No proxy target found',
         availableEndpoints: Object.keys(PROXY_CONFIG),
-        path: path,
+        path: path
       },
       404
     )
@@ -854,8 +941,8 @@ app.all('/api/*', async (c, next) => {
         status: 200,
         headers: {
           'Content-Type': 'application/json',
-          'X-Cache': 'HIT',
-        },
+          'X-Cache': 'HIT'
+        }
       })
     }
   }
@@ -881,14 +968,15 @@ app.all('/api/*', async (c, next) => {
       method: c.req.method,
       headers: {
         'Content-Type': c.req.header('Content-Type') || 'application/json',
-        'User-Agent': c.req.header('User-Agent') ||
+        'User-Agent':
+          c.req.header('User-Agent') ||
           'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-        'Accept': 'application/json, text/plain, */*',
+        Accept: 'application/json, text/plain, */*',
         'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.8',
-        ...customHeaders,
+        ...customHeaders
       },
       body,
-      signal: controller.signal,
+      signal: controller.signal
     })
 
     clearTimeout(timeoutId)
@@ -902,7 +990,7 @@ app.all('/api/*', async (c, next) => {
     if (isDev && c.req.method === 'GET' && response.ok) {
       cache.set(targetUrl, {
         data: responseData,
-        expiry: Date.now() + CACHE_TTL,
+        expiry: Date.now() + CACHE_TTL
       })
       // 限制缓存大小
       if (cache.size > 100) {
@@ -918,8 +1006,8 @@ app.all('/api/*', async (c, next) => {
       headers: {
         'Content-Type': response.headers.get('Content-Type') || 'application/json',
         'X-Cache': 'MISS',
-        'Access-Control-Expose-Headers': 'Content-Type, X-Cache, X-Response-Time',
-      },
+        'Access-Control-Expose-Headers': 'Content-Type, X-Cache, X-Response-Time'
+      }
     })
   } catch (error) {
     // 清理超时的缓存
@@ -934,7 +1022,7 @@ app.all('/api/*', async (c, next) => {
       url: targetUrl,
       method: c.req.method,
       error: errorMessage,
-      timestamp: new Date().toISOString(),
+      timestamp: new Date().toISOString()
     })
 
     return c.json(
@@ -943,7 +1031,7 @@ app.all('/api/*', async (c, next) => {
         message: errorMessage,
         target: targetUrl,
         method: c.req.method,
-        timestamp: new Date().toISOString(),
+        timestamp: new Date().toISOString()
       },
       isAbort ? 504 : 502
     )
@@ -952,34 +1040,40 @@ app.all('/api/*', async (c, next) => {
 
 // 404 处理
 app.notFound((c) => {
-  return c.json({
-    error: 'Not Found',
-    message: `Route ${c.req.method} ${c.req.path} not found`,
-    availableRoutes: [
-      'GET /health',
-      'GET /ws',
-      'GET /api/info',
-      '/api/accounts/*',
-      '/api/conversations/*',
-      '/api/orders/*',
-      '/api/autoreply/*',
-      '/api/autosell/*',
-      '/api/workflows/*',
-      '/api/logs/*',
-      '/api/auth/*',
-      'ALL /api/* (proxy)',
-    ],
-  }, 404)
+  return c.json(
+    {
+      error: 'Not Found',
+      message: `Route ${c.req.method} ${c.req.path} not found`,
+      availableRoutes: [
+        'GET /health',
+        'GET /ws',
+        'GET /api/info',
+        '/api/accounts/*',
+        '/api/conversations/*',
+        '/api/orders/*',
+        '/api/autoreply/*',
+        '/api/autosell/*',
+        '/api/workflows/*',
+        '/api/logs/*',
+        '/api/auth/*',
+        'ALL /api/* (proxy)'
+      ]
+    },
+    404
+  )
 })
 
 // 错误处理
 app.onError((err, c) => {
   console.error('Server error:', err)
-  return c.json({
-    error: 'Internal Server Error',
-    message: err.message,
-    timestamp: new Date().toISOString(),
-  }, 500)
+  return c.json(
+    {
+      error: 'Internal Server Error',
+      message: err.message,
+      timestamp: new Date().toISOString()
+    },
+    500
+  )
 })
 
 // 启动服务器
@@ -998,35 +1092,37 @@ console.log(`WebSocket:      ws://${localIP}:${port}/ws`)
 console.log('='.repeat(50) + '\n')
 
 // 初始化 Goofish 后启动服务器
-initGoofish().then(() => {
-  const server = serve({
-    fetch: app.fetch,
-    port,
-    hostname,
-  })
+initGoofish()
+  .then(() => {
+    const server = serve({
+      fetch: app.fetch,
+      port,
+      hostname
+    })
 
-  // 注入 WebSocket 支持
-  injectWebSocket(server)
+    // 注入 WebSocket 支持
+    injectWebSocket(server)
 
-  // 优雅退出
-  process.on('SIGINT', () => {
-    goofishLogger.info('收到退出信号，正在断开连接...')
-    if (clientManager) {
-      clientManager.stopAll()
-    }
-    closeDatabase()
-    process.exit(0)
-  })
+    // 优雅退出
+    process.on('SIGINT', () => {
+      goofishLogger.info('收到退出信号，正在断开连接...')
+      if (clientManager) {
+        clientManager.stopAll()
+      }
+      closeDatabase()
+      process.exit(0)
+    })
 
-  process.on('SIGTERM', () => {
-    goofishLogger.info('收到终止信号，正在断开连接...')
-    if (clientManager) {
-      clientManager.stopAll()
-    }
-    closeDatabase()
-    process.exit(0)
+    process.on('SIGTERM', () => {
+      goofishLogger.info('收到终止信号，正在断开连接...')
+      if (clientManager) {
+        clientManager.stopAll()
+      }
+      closeDatabase()
+      process.exit(0)
+    })
   })
-}).catch((err) => {
-  console.error('Failed to initialize Goofish:', err)
-  process.exit(1)
-})
+  .catch((err) => {
+    console.error('Failed to initialize Goofish:', err)
+    process.exit(1)
+  })
