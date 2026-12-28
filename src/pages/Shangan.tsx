@@ -61,13 +61,10 @@ export default function Shangan({ dataEnabled }: { dataEnabled: boolean }) {
   const [modules, setModules] = useState<Module[]>([])
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const [connection, setConnection] = useState<
-    'empty' | 'loading' | 'online' | 'offline' | 'localOnly'
-  >(dataEnabled ? 'loading' : 'empty')
-  const local = useMemo(
-    () => (connection === 'offline' || connection === 'localOnly' ? localPractice(study) : null),
-    [connection, study]
+  const [connection, setConnection] = useState<'empty' | 'loading' | 'online' | 'offline'>(
+    dataEnabled ? 'loading' : 'empty'
   )
+  const local = useMemo(() => (connection === 'offline' ? localPractice(study) : null), [connection, study])
   const [reload, setReload] = useState(0)
   const [moduleId, setModuleId] = useState('')
   const [category, setCategory] = useState('')
@@ -208,10 +205,10 @@ export default function Shangan({ dataEnabled }: { dataEnabled: boolean }) {
         if (!Array.isArray(data)) throw new Error('INVALID_MODULES')
         setModules(data)
         setConnection('online')
-      } catch (error) {
+      } catch {
         if (signal.aborted) return
         setModules([])
-        setConnection(error instanceof Error && error.message === 'LOCAL_ONLY' ? 'localOnly' : 'offline')
+        setConnection('offline')
       }
     }
     void connect()
@@ -628,7 +625,7 @@ export default function Shangan({ dataEnabled }: { dataEnabled: boolean }) {
             </button>
           </div>
         )}
-        {(connection === 'offline' || connection === 'localOnly') && !sessionView && (
+        {connection === 'offline' && !sessionView && (
           <div className="sa-error" role="status">
             {tr(connection)}{' '}
             <button

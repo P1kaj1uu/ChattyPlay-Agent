@@ -139,7 +139,6 @@ export async function source<T>(
   const response = await fetch(`/api/shangan${path}?${new URLSearchParams(params)}`, {
     signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(30000)]) : AbortSignal.timeout(30000)
   })
-  if (response.status === 403) throw new Error('LOCAL_ONLY')
   if (!response.ok || !response.headers.get('content-type')?.includes('application/json'))
     throw new Error('SOURCE_UNAVAILABLE')
   return response.json()

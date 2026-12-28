@@ -125,6 +125,7 @@ const localIP = getLocalIP()
 // 环境判断
 const isDev = process.env.NODE_ENV !== 'production'
 for (const [key, value] of Object.entries({
+  ...loadEnv(isDev ? 'development' : 'production', process.cwd(), 'SHANGAN_'),
   ...loadEnv(isDev ? 'development' : 'production', process.cwd(), 'IDATARIVER_'),
   ...loadEnv(isDev ? 'development' : 'production', process.cwd(), 'DRAMA_'),
   ...loadEnv(isDev ? 'development' : 'production', process.cwd(), 'ARK_'),

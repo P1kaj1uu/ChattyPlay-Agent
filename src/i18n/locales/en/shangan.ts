@@ -11,8 +11,7 @@ export default {
   storageError:
     'Browser storage is unavailable. Existing data is preserved; new changes may not be saved. Back up your records and check browser settings.',
   connecting: 'Connecting to the question bank…',
-  offline: 'Check the local question bank files and server, then try again.',
-  localOnly: 'The question bank is only available via localhost on the computer running the server.',
+  offline: 'Unable to reach the Xiaotiben question bank. Please try again later.',
   localPractice: 'Practice saved text questions',
   loadError: 'The question bank is unavailable. Please try again.',
   retry: 'Retry',

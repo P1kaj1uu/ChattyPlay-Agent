@@ -28,6 +28,7 @@ function concertDataPlugin(): Plugin {
     configResolved(config) {
       const env = {
         ...loadEnv(config.mode, config.envDir, 'VITE_CONCERT_'),
+        ...loadEnv(config.mode, config.envDir, 'SHANGAN_'),
         ...loadEnv(config.mode, config.envDir, 'IDATARIVER_'),
         ...loadEnv(config.mode, config.envDir, 'DRAMA_'),
         ...loadEnv(config.mode, config.envDir, 'ARK_'),
