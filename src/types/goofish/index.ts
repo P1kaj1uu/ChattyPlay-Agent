@@ -81,7 +81,7 @@ export interface AutoReplyRule {
   name: string
   enabled: boolean
   priority: number
-  matchType: 'contains' | 'equals' | 'regex' | 'startsWith' | 'endsWith'
+  matchType: 'contains' | 'exact' | 'regex' | 'ai'
   matchPattern: string
   replyContent: string
   accountId?: string
@@ -97,10 +97,10 @@ export interface AutoSellRule {
   enabled: boolean
   itemId?: string
   accountId?: string
-  deliveryType: 'static' | 'api'
+  deliveryType: 'fixed' | 'static' | 'stock' | 'api'
   deliveryContent: string
-  apiConfig?: string
-  triggerOn: 'paid' | 'ordered'
+  apiConfig?: string | { url: string; method: string; headers?: Record<string, string> }
+  triggerOn: 'paid' | 'confirmed' | 'ordered'
   workflowId?: number
   createdAt?: string
   updatedAt?: string
@@ -118,33 +118,8 @@ export interface Workflow {
   updatedAt?: string
 }
 
-export interface WorkflowDefinition {
-  nodes: WorkflowNode[]
-  edges: WorkflowEdge[]
-}
-
-export type WorkflowNodeType = 
-  | 'trigger'
-  | 'autoreply'
-  | 'delivery'
-  | 'ship'
-  | 'delay'
-  | 'condition'
-  | 'notify'
-
-export interface WorkflowNode {
-  id: string
-  type: WorkflowNodeType
-  position: { x: number; y: number }
-  data: Record<string, any>
-}
-
-export interface WorkflowEdge {
-  id: string
-  source: string
-  target: string
-  condition?: string
-}
+export type { WorkflowDefinition, WorkflowNode, WorkflowNodeType, WorkflowConnection } from '../../goofish/types/workflow.types'
+import type { WorkflowDefinition } from '../../goofish/types/workflow.types'
 
 // 日志相关类型
 export interface LogEntry {

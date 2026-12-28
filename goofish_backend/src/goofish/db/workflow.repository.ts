@@ -75,6 +75,7 @@ export function createWorkflow(data: {
   description?: string;
   definition: WorkflowDefinition;
   isDefault?: boolean;
+  enabled?: boolean;
 }): number {
   // 如果设为默认，先取消其他默认
   if (data.isDefault) {
@@ -83,13 +84,14 @@ export function createWorkflow(data: {
 
   const stmt = db.prepare(`
         INSERT INTO workflows (name, description, definition, is_default, enabled)
-        VALUES (?, ?, ?, ?, 1)
+        VALUES (?, ?, ?, ?, ?)
     `);
   const result = stmt.run(
     data.name,
     data.description || null,
     JSON.stringify(data.definition),
     data.isDefault ? 1 : 0,
+    data.enabled === false ? 0 : 1,
   );
   return result.lastInsertRowid as number;
 }

@@ -40,6 +40,12 @@ const AutoReply: React.FC = () => {
   const [saving, setSaving] = useState(false)
   const [editingId, setEditingId] = useState<number | null>(null)
   const [form] = Form.useForm()
+  const matchType = Form.useWatch('matchType', form)
+  const editor = React.useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (editingId) editor.current?.scrollIntoView({ block: 'nearest' })
+  }, [editingId])
 
   useEffect(() => {
     loadRules()
@@ -194,23 +200,23 @@ const AutoReply: React.FC = () => {
   return (
     <div>
       {/* 规则列表 */}
-      <Card style={{ marginBottom: 16 }}>
+      <Card className="gf-table" style={{ marginBottom: 16 }}
+        title="规则列表" extra={<Button type="text" icon={<ReloadOutlined />} onClick={loadRules}>刷新</Button>}>
         <Table
           columns={columns}
           dataSource={rules}
           rowKey="id"
           loading={loading}
-          pagination={{ pageSize: 10 }}
+          pagination={{ pageSize: 10, hideOnSinglePage: true }}
           scroll={{ x: 'max-content' }}
         />
       </Card>
 
       {/* 添加/编辑表单 */}
-      <Row gutter={16}>
-        <Col xs={24} md={12}>
+      <Row gutter={[20, 12]}>
+        <Col ref={editor} xs={24} lg={15}>
           <Card
             title={editingId ? '编辑规则' : '添加规则'}
-            extra={!editingId && <Button icon={<ReloadOutlined />} onClick={loadRules}>刷新</Button>}
           >
             <Form
               form={form}
@@ -253,7 +259,7 @@ const AutoReply: React.FC = () => {
                 label="匹配内容"
                 name="matchPattern"
                 rules={[{ required: true, message: '请输入匹配内容' }]}
-                extra="消息内容必须完全等于此内容"
+                extra={matchType === 'regex' ? '填写正则表达式' : matchType === 'contains' ? '消息中包含该关键词时回复' : '消息内容必须完全等于此内容'}
               >
                 <Input placeholder="输入要匹配的关键词" autoComplete="off" />
               </Form.Item>
@@ -309,19 +315,15 @@ const AutoReply: React.FC = () => {
         </Col>
 
         {/* 说明卡片 */}
-        <Col xs={24} md={12}>
-          <Card title="使用说明" size="small">
+        <Col xs={24} lg={9}>
+          <Card className="gf-guide" title="使用说明" size="small">
             <Space direction="vertical" size="small">
               <Text>自动回复规则会按照优先级从高到低依次匹配。</Text>
-              <Text strong>匹配方式说明：</Text>
               <ul style={{ paddingLeft: 16, margin: 0, fontSize: '12px', color: '#666' }}>
                 <li><strong>精确匹配</strong>：消息内容必须完全等于匹配内容</li>
                 <li><strong>包含关键词</strong>：消息内容包含匹配内容即可触发</li>
                 <li><strong>正则表达式</strong>：使用正则表达式进行高级匹配</li>
               </ul>
-              <Text type="secondary" style={{ fontSize: '12px' }}>
-                提示：优先级数字越大，规则越先匹配。建议将常用规则设置较高优先级。
-              </Text>
             </Space>
           </Card>
         </Col>

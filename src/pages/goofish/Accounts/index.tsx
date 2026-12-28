@@ -26,6 +26,7 @@ import {
   QuestionCircleOutlined
 } from '@ant-design/icons'
 import { useGoofishWebSocket } from '@/hooks/goofish'
+import { useAccounts } from '@/hooks/goofish/useAccounts'
 import { accountApi } from '@/services/goofish'
 import type { Account } from '@/types/goofish'
 
@@ -41,29 +42,26 @@ const Accounts: React.FC = () => {
     }
   })
   
-  const [accounts, setAccounts] = useState<Account[]>([])
-  const [loading, setLoading] = useState(false)
+  const { accounts, loadAccounts, state } = useAccounts()
+  const loading = state === 'pending'
   const [submitting, setSubmitting] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [refreshingId, setRefreshingId] = useState<string | null>(null)
   const [form] = Form.useForm()
+  const editor = React.useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    loadAccounts()
-  }, [])
+    if (editingId) editor.current?.scrollIntoView({ block: 'nearest' })
+  }, [editingId])
 
-  const loadAccounts = async () => {
-    setLoading(true)
-    try {
-      const response = await accountApi.getAccounts()
-      setAccounts(response.data?.accounts || [])
-      refetchStatus()
-    } catch (error) {
-      message.error('加载账号列表失败')
-    } finally {
-      setLoading(false)
-    }
-  }
+  useEffect(() => {
+    if (state === 'stale') message.warning('账号刷新失败，暂时显示上次的列表')
+    if (state === 'error') message.error('加载账号列表失败')
+  }, [state])
+
+  useEffect(() => {
+    if (state === 'ready') refetchStatus()
+  }, [accounts, state])
 
   const isConnected = (accountId: string): boolean => {
     return status?.clients?.some((c: any) => c.accountId === accountId && c.connected) || false
@@ -106,6 +104,7 @@ const Accounts: React.FC = () => {
 
   const onEdit = (account: Account) => {
     setEditingId(account.id)
+    form.resetFields()
     form.setFieldsValue({
       remark: account.remark || ''
     })
@@ -119,7 +118,7 @@ const Accounts: React.FC = () => {
   const onRefreshInfo = async (id: string) => {
     setRefreshingId(id)
     try {
-      await accountApi.saveAccount({ id }) // 刷新用户信息
+      await accountApi.refreshInfo(id)
       message.success('刷新成功')
       loadAccounts()
     } catch (error) {
@@ -141,7 +140,7 @@ const Accounts: React.FC = () => {
 
   const onStop = async (id: string) => {
     try {
-      await accountApi.stopAccount(id)
+      await accountApi.toggleAccount(id, false)
       message.success('停止成功')
       loadAccounts()
     } catch (error) {
@@ -192,8 +191,8 @@ const Accounts: React.FC = () => {
       title: '状态',
       dataIndex: 'id',
       key: 'status',
-      render: (id: string) => (
-        isConnected(id) ? (
+      render: (id: string, record: Account) => (
+        !record.enabled ? <Badge status="default" text="已停用" /> : isConnected(id) ? (
           <Badge status="success" text="在线" />
         ) : (
           <Badge status="default" text="离线" />
@@ -241,7 +240,8 @@ const Accounts: React.FC = () => {
                 onClick={() => onStart(record.id)}
               />
             </Tooltip>
-          ) : (
+          ) : null}
+          {Boolean(record.enabled) && (
             <Tooltip title="停止">
               <Button 
                 type="text" 
@@ -274,7 +274,7 @@ const Accounts: React.FC = () => {
   return (
     <div>
       {/* 账号列表 */}
-      <Card style={{ marginBottom: 16 }}>
+      <Card className="gf-table" style={{ marginBottom: 16 }}>
         <Table
           columns={columns}
           dataSource={accounts}
@@ -286,8 +286,8 @@ const Accounts: React.FC = () => {
       </Card>
 
       {/* 添加/编辑表单 */}
-      <Row gutter={16}>
-        <Col xs={24} md={12}>
+      <Row gutter={[20, 12]}>
+        <Col ref={editor} xs={24} lg={15}>
           <Card
             title={editingId ? '编辑账号' : '添加账号'}
             extra={!editingId && <QuestionCircleOutlined />}
@@ -343,8 +343,8 @@ const Accounts: React.FC = () => {
         </Col>
 
         {/* 帮助卡片 */}
-        <Col xs={24} md={12}>
-          <Card size="small">
+        <Col xs={24} lg={9}>
+          <Card className="gf-guide" size="small">
             <Space direction="vertical" size="small">
               <Text strong><QuestionCircleOutlined /> 如何获取 Cookies？</Text>
               <ol style={{ paddingLeft: 16, margin: 0, fontSize: '12px', color: '#999' }}>

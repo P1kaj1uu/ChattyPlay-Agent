@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from 'react'
+import { useCallback, useEffect, useState, useRef } from 'react'
 import { statusApi } from '@/services/goofish'
 import { GOOFISH_USES_REMOTE_BACKEND, GOOFISH_WS_URL } from '@/services/goofish/config'
 import { getToken } from '@/utils/token'
@@ -19,6 +19,11 @@ export function useGoofishWebSocket(options: UseWebSocketOptions = {}) {
   const connectionTimerRef = useRef<NodeJS.Timeout | null>(null)
   const mountedRef = useRef(false)
   const { onMessage, onError, reconnectInterval = 5000 } = options
+
+  const messageHandler = useRef(onMessage)
+  useEffect(() => {
+    messageHandler.current = onMessage
+  }, [onMessage])
 
   // 连接 WebSocket
   const connect = () => {
@@ -84,7 +89,7 @@ export function useGoofishWebSocket(options: UseWebSocketOptions = {}) {
     ws.onmessage = (event) => {
       try {
         const data = JSON.parse(event.data)
-        onMessage?.(data)
+        messageHandler.current?.(data)
       } catch (e) {
         console.error('Failed to parse WebSocket message:', e)
       }
@@ -108,14 +113,21 @@ export function useGoofishWebSocket(options: UseWebSocketOptions = {}) {
   }
 
   // 获取状态
-  const fetchStatus = async () => {
+  const [failedStatusRequest, setFailedStatusRequest] = useState<number | null>(null)
+  const statusRequest = useRef(0)
+  const fetchStatus = useCallback(async (reset = false) => {
+    const request = ++statusRequest.current
+    setFailedStatusRequest(null)
+    if (reset) setStatus(null)
     try {
       const response = await statusApi.getStatus()
-      setStatus(response.data)
+      if (request === statusRequest.current) setStatus(response.data)
     } catch (error) {
+      if (request !== statusRequest.current) return
+      setFailedStatusRequest(request)
       console.error('Failed to fetch status:', error)
     }
-  }
+  }, [])
 
   useEffect(() => {
     mountedRef.current = true
@@ -123,6 +135,7 @@ export function useGoofishWebSocket(options: UseWebSocketOptions = {}) {
     fetchStatus()
 
     return () => {
+      statusRequest.current++
       mountedRef.current = false
       disconnect()
     }
@@ -132,6 +145,7 @@ export function useGoofishWebSocket(options: UseWebSocketOptions = {}) {
     connected,
     connecting,
     status,
+    failedStatusRequest,
     refetchStatus: fetchStatus,
     ws: wsInstance
   }

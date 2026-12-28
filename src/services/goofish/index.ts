@@ -32,7 +32,12 @@ apiClient.interceptors.request.use(
 
 // 响应拦截器
 apiClient.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    if (response.data?.success === false) {
+      throw new Error(response.data.error || '操作未成功')
+    }
+    return response
+  },
   (error) => {
     console.error('API Error:', error)
     return Promise.reject(error)
@@ -57,7 +62,9 @@ export const accountApi = {
   toggleAccount: (id: string, enabled: boolean) => 
     apiClient.patch(`/accounts/${id}/enabled`, { enabled }),
   
-  // 启动账号
+  // 刷新账号资料
+  refreshInfo: (id: string) => apiClient.post(`/accounts/${id}/refresh-info`),
+
   startAccount: (id: string) => apiClient.post(`/accounts/${id}/start`),
   
   // 停止账号
@@ -73,7 +80,8 @@ export const conversationApi = {
   getConversations: (params?: any) => apiClient.get('/conversations', { params }),
 
   // 获取对话详情
-  getConversation: (chatId: string) => apiClient.get(`/conversations/${chatId}`),
+  getConversation: (chatId: string, accountId: string) =>
+    apiClient.get(`/conversations/${encodeURIComponent(accountId)}/${encodeURIComponent(chatId)}`),
 
   // 标记已读
   markAsRead: (chatId: string, accountId?: string) =>
@@ -97,16 +105,9 @@ export const orderApi = {
   // 获取订单列表
   getOrders: (params?: any) => apiClient.get('/orders', { params }),
   
-  // 获取订单详情
-  getOrder: (id: number) => apiClient.get(`/orders/${id}`),
-  
-  // 确认发货
-  confirmShipment: (id: number, data: any) => 
-    apiClient.post(`/orders/${id}/confirm-shipment`, data),
-  
-  // 免拼发货
-  freeShipping: (id: number, data: any) => 
-    apiClient.post(`/orders/${id}/free-shipping`, data)
+  refreshOrder: (id: string) => apiClient.post(`/orders/${encodeURIComponent(id)}/refresh`),
+  confirmShipment: (id: string) => apiClient.post(`/orders/${encodeURIComponent(id)}/ship`),
+  freeShipping: (id: string) => apiClient.post(`/orders/${encodeURIComponent(id)}/freeship`)
 }
 
 // ==================== 自动回复 ====================
@@ -181,7 +182,7 @@ export const statusApi = {
 
 // ==================== 商品管理 ====================
 export const goodsApi = {
-  getGoods: (params?: { accountId?: string; status?: string }) =>
+  getGoods: (params?: { accountId?: string; page?: number }) =>
     apiClient.get('/goods', { params })
 }
 

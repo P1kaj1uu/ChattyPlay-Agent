@@ -51,6 +51,12 @@ export async function startWorkflowExecution(
     workflow = getDefaultWorkflow();
   }
 
+  if (workflowId && !workflow) {
+    return { success: false, error: "指定的工作流不存在" };
+  }
+  if (workflow && !workflow.enabled) {
+    return { success: false, error: "工作流已停用" };
+  }
   if (!workflow) {
     // 没有流程定义，使用默认逻辑直接发货
     return executeDefaultFlow(context);
@@ -171,7 +177,7 @@ async function executeNode(
 
     case "delivery":
       // 发货节点 - 发送发货内容
-      return executeDeliveryNode(node, context);
+      return executeDeliveryNode(context);
 
     case "ship":
       // 标记发货节点 - 调用平台 API
@@ -202,7 +208,6 @@ async function executeNode(
  * 执行发货节点 - 发送发货内容给买家
  */
 async function executeDeliveryNode(
-  node: WorkflowNode,
   context: ExecutionContext,
 ): Promise<{ success: boolean; error?: string; output?: string }> {
   const rule = getAutoSellRule(context.ruleId);
@@ -210,32 +215,19 @@ async function executeDeliveryNode(
     return { success: false, error: "发货规则不存在" };
   }
 
-  // 调用自动发货服务获取发货内容
+  const { chatId, buyerUserId, client } = context;
+  if (!chatId || !buyerUserId) {
+    return { success: false, error: "缺少买家或会话信息，无法发送发货消息" };
+  }
   const result = await processAutoSell(
     context.accountId,
     context.orderId,
     context.itemId,
     rule.triggerOn,
+    (content) => client.sendMessage(chatId, buyerUserId, content),
+    rule.id,
   );
-
-  if (!result.success) {
-    return { success: false, error: result.error };
-  }
-
-  // 发送发货内容给买家
-  if (result.content && context.chatId && context.buyerUserId) {
-    const sendResult = await context.client.sendMessage(
-      context.chatId,
-      context.buyerUserId,
-      result.content,
-    );
-    if (!sendResult) {
-      return { success: false, error: "发送发货消息失败" };
-    }
-    logger.info(`发货消息已发送: ${context.orderId}`);
-  } else if (result.content && !context.chatId) {
-    logger.warn(`发货节点缺少 chatId，无法发送消息: ${context.orderId}`);
-  }
+  if (!result.success) return { success: false, error: result.error };
 
   return { success: true, output: "output_1" };
 }
@@ -247,6 +239,10 @@ async function executeShipNode(
   node: WorkflowNode,
   context: ExecutionContext,
 ): Promise<{ success: boolean; error?: string; output?: string }> {
+  // 待收货订单已经标记发货。
+  if (getAutoSellRule(context.ruleId)?.triggerOn === "confirmed") {
+    return { success: true, output: "output_1" };
+  }
   // 获取发货方式，默认虚拟发货
   const deliveryMode = node.config.deliveryMode || "virtual";
 
@@ -426,33 +422,11 @@ async function executeDefaultFlow(
     return { success: false, error: "发货规则不存在" };
   }
 
-  const result = await processAutoSell(
-    context.accountId,
-    context.orderId,
-    context.itemId,
-    rule.triggerOn,
-  );
-
-  if (!result.success) {
-    return { success: false, error: result.error };
-  }
-
-  // 发送消息
-  if (result.content && context.chatId && context.buyerUserId) {
-    await context.client.sendMessage(
-      context.chatId,
-      context.buyerUserId,
-      result.content,
-    );
-  } else if (result.content && !context.chatId) {
-    logger.warn(`默认流程缺少 chatId，无法发送消息: ${context.orderId}`);
-  }
-
-  // 标记发货（仅待发货触发时）
+  const result = await executeDeliveryNode(context);
+  if (!result.success) return result;
   if (rule.triggerOn === "paid") {
-    await context.client.confirmShipment(context.orderId);
+    return context.client.confirmShipment(context.orderId);
   }
-
   return { success: true };
 }
 

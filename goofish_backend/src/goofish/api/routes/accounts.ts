@@ -1,7 +1,6 @@
 import { Hono } from "hono";
 
 import { createLogger } from "../../core/logger";
-import { CookiesManager } from "../../core/cookies.manager";
 import {
   getAllAccounts,
   getAccount,
@@ -26,7 +25,7 @@ export function createAccountRoutes(
   router.get("/", (c) => {
     const accounts = getAllAccounts().map((a) => ({
       ...a,
-      cookies: a.cookies.substring(0, 50) + "...",
+      cookies: "",
       status: getAccountStatus(a.id),
     }));
     return c.json({ accounts });
@@ -41,7 +40,7 @@ export function createAccountRoutes(
     }
     return c.json({
       ...account,
-      cookies: account.cookies.substring(0, 50) + "...",
+      cookies: "",
       status: getAccountStatus(id),
     });
   });
@@ -59,31 +58,25 @@ export function createAccountRoutes(
         return c.json({ error: "Cookie中缺少必需的unb字段" }, 400);
       }
 
-      // 先保存账号到数据库（这样 CookiesManager 才能工作）
-      upsertAccount({
-        id: tempAccountId,
-        cookies,
-        remark,
-        enabled,
-      });
-
-      // 然后获取用户信息
-      const userInfo = await fetchUserInfo(tempAccountId);
+      if (id && id !== tempAccountId) {
+        return c.json({ error: "Cookie 与当前账号不匹配" }, 400);
+      }
+      const pending = { cookies };
+      const userInfo = await fetchUserInfo(tempAccountId, pending);
       if (!userInfo) {
-        // 删除刚创建的账号
-        deleteAccount(tempAccountId);
         return c.json({ error: "Cookie无效或已过期，无法获取用户信息" }, 400);
       }
 
-      logger.info(`获取用户信息: ${userInfo.displayName} (${tempAccountId})`);
-
-      // 更新用户信息
-      updateAccountUserInfo(
-        tempAccountId,
-        userInfo.displayName,
-        userInfo.avatar,
-      );
-
+      const previous = getAccount(tempAccountId);
+      const saved = upsertAccount({
+        id: tempAccountId,
+        cookies: pending.cookies,
+        nickname: userInfo.displayName || previous?.nickname,
+        avatar: userInfo.avatar || previous?.avatar,
+        remark: remark ?? previous?.remark,
+        enabled: enabled ?? (previous ? Boolean(previous.enabled) : true),
+      });
+      if (!saved) return c.json({ error: "保存账号失败" }, 500);
       return c.json({ success: true, accountId: tempAccountId });
     }
 
@@ -101,7 +94,7 @@ export function createAccountRoutes(
       nickname: existing.nickname,
       avatar: existing.avatar,
       remark,
-      enabled,
+      enabled: enabled ?? Boolean(existing.enabled),
     });
     return c.json({ success });
   });

@@ -1,18 +1,17 @@
-import React, { useEffect, useState } from 'react'
-import { Card, Row, Col, Statistic, Badge, Space, Alert, Spin } from 'antd'
+import React, { useEffect } from 'react'
+import { Card, Avatar, Button, Statistic, Badge, Space, Alert, Spin } from 'antd'
 import { 
   UserOutlined, 
-  MessageOutlined, 
-  CheckCircleOutlined,
+  ReloadOutlined,
   WarningOutlined
 } from '@ant-design/icons'
 import { useGoofishWebSocket } from '@/hooks/goofish'
-import { accountApi } from '@/services/goofish'
+import { useAccounts } from '@/hooks/goofish/useAccounts'
 import { GOOFISH_USES_REMOTE_BACKEND } from '@/services/goofish/config'
 import { getToken } from '@/utils/token'
 
 const Dashboard: React.FC = () => {
-  const { connected, connecting, status, refetchStatus } = useGoofishWebSocket({
+  const { connected, connecting, status, failedStatusRequest, refetchStatus } = useGoofishWebSocket({
     onMessage: (data) => {
       if (data.type === 'status') {
         refetchStatus()
@@ -20,32 +19,35 @@ const Dashboard: React.FC = () => {
     }
   })
   
-  const [accounts, setAccounts] = useState<any[]>([])
-  const [loading, setLoading] = useState(false)
-
+  const { accounts, loadAccounts, state } = useAccounts()
+  const loading = state === 'pending'
+  const enabledIds = accounts.filter(a => a.enabled).map(a => a.id)
+  const activeAccounts = enabledIds.length
+  const accountKey = JSON.stringify(enabledIds.sort())
   useEffect(() => {
+    if (activeAccounts) refetchStatus(true)
+  }, [accountKey, activeAccounts, refetchStatus])
+  useEffect(() => {
+    if (!activeAccounts || !failedStatusRequest) return
+    const timer = window.setTimeout(() => refetchStatus(), 10000)
+    return () => window.clearTimeout(timer)
+  }, [activeAccounts, failedStatusRequest, refetchStatus])
+
+  const refresh = () => {
     loadAccounts()
-  }, [])
-
-  const loadAccounts = async () => {
-    setLoading(true)
-    try {
-      const response = await accountApi.getAccounts()
-      setAccounts(response.data?.accounts || [])
-    } catch (error) {
-      console.error('Failed to load accounts:', error)
-    } finally {
-      setLoading(false)
-    }
+    refetchStatus()
   }
-
-  const activeAccounts = accounts.filter(a => a.enabled).length
-  const connectedAccounts = status?.clients?.filter((c: any) => c.connected).length || 0
+  const statusUnavailable = activeAccounts > 0 && !status
+  const connectedAccounts = accounts.filter(a => a.enabled && status?.clients?.some((c: any) => c.accountId === a.id && c.connected)).length
   const requiresSiteLogin = GOOFISH_USES_REMOTE_BACKEND && !getToken()
 
   return (
     <div>
       <Space direction="vertical" size="large" style={{ width: '100%' }}>
+        {activeAccounts > 0 && failedStatusRequest && (
+          <Alert type="warning" message="在线状态和消息统计刷新失败，10 秒后自动重试" />
+        )}
+        {state === 'stale' && <Alert type="warning" message="账号刷新失败，暂时显示上次的账号列表" />}
         {connecting ? (
           <div style={{ padding: '16px', textAlign: 'center' }}>
             <Spin size="small" />
@@ -65,86 +67,36 @@ const Dashboard: React.FC = () => {
         )}
 
         {/* 统计卡片 */}
-        <Row gutter={[16, 16]}>
-          <Col xs={24} sm={12} md={6}>
-            <Card>
-              <Statistic
-                title="账号总数"
-                value={accounts.length}
-                prefix={<UserOutlined />}
-                loading={loading}
-              />
-            </Card>
-          </Col>
-          <Col xs={24} sm={12} md={6}>
-            <Card>
-              <Statistic
-                title="启用账号"
-                value={activeAccounts}
-                prefix={<CheckCircleOutlined />}
-                loading={loading}
-              />
-            </Card>
-          </Col>
-          <Col xs={24} sm={12} md={6}>
-            <Card>
-              <Statistic
-                title="在线账号"
-                value={connectedAccounts}
-                prefix={<CheckCircleOutlined />}
-                valueStyle={{ color: connectedAccounts === activeAccounts ? '#3f8600' : '#cf1322' }}
-                loading={loading}
-              />
-            </Card>
-          </Col>
-          <Col xs={24} sm={12} md={6}>
-            <Card>
-              <Statistic
-                title="消息总数"
-                value={status?.messageCount || 0}
-                prefix={<MessageOutlined />}
-                loading={loading}
-              />
-            </Card>
-          </Col>
-        </Row>
+        <div className="gf-summary">
+          <Statistic title="账号总数" value={accounts.length} loading={loading} />
+          <Statistic title="启用账号" value={activeAccounts} loading={loading} />
+          <Statistic title="在线账号" value={statusUnavailable ? '—' : connectedAccounts} loading={loading} />
+          <Statistic title="消息总数" value={statusUnavailable ? '—' : activeAccounts ? status.messageCount : 0} loading={loading} />
+        </div>
 
         {/* 账号状态列表 */}
-        <Card title="账号状态" extra={<a onClick={loadAccounts}>刷新</a>}>
-          {accounts.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '40px', color: '#999' }}>
-              暂无账号，请先添加账号
-            </div>
+        <Card className="gf-accounts" title="账号状态" extra={
+          <Button type="text" icon={<ReloadOutlined />} onClick={refresh}>刷新</Button>
+        }>
+          {loading ? (
+            <div className="gf-account-placeholder"><Spin size="small" /></div>
+          ) : state === 'error' ? (
+            <Alert type="warning" showIcon message="账号列表刷新失败" />
+          ) : accounts.length === 0 ? (
+            <div className="gf-account-placeholder">暂无账号，请先添加账号</div>
           ) : (
-            <Space direction="vertical" style={{ width: '100%' }} size="middle">
+            <div>
               {accounts.map(account => {
                 const clientStatus = status?.clients?.find((c: any) => c.accountId === account.id)
                 const isConnected = clientStatus?.connected || false
                 
                 return (
-                  <div key={account.id} style={{ 
-                    display: 'flex', 
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    padding: '12px',
-                    background: '#fafafa',
-                    borderRadius: '8px'
-                  }}>
-                    <Space>
-                      {account.avatar && (
-                        <img 
-                          src={account.avatar} 
-                          alt="" 
-                          style={{ width: 40, height: 40, borderRadius: '50%' }}
-                        />
-                      )}
+                  <div className="gf-account" key={account.id}>
+                    <Space size={12}>
+                      <Avatar size={40} src={account.avatar} icon={<UserOutlined />} />
                       <div>
-                        <div style={{ fontWeight: 500 }}>
-                          {account.nickname || account.userId || '未命名账号'}
-                        </div>
-                        <div style={{ fontSize: '12px', color: '#999' }}>
-                          ID: {account.id} {account.remark && `(${account.remark})`}
-                        </div>
+                        <strong>{account.nickname || account.userId || '未命名账号'}</strong>
+                        <small>ID {account.id}{account.remark && ` · ${account.remark}`}</small>
                       </div>
                     </Space>
                     <Space>
@@ -152,14 +104,14 @@ const Dashboard: React.FC = () => {
                         status={account.enabled ? (isConnected ? 'success' : 'warning') : 'default'} 
                         text={
                           !account.enabled ? '已禁用' : 
-                          isConnected ? '已连接' : '未连接'
+                          statusUnavailable ? '状态未知' : isConnected ? '已连接' : '未连接'
                         } 
                       />
                     </Space>
                   </div>
                 )
               })}
-            </Space>
+            </div>
           )}
         </Card>
       </Space>

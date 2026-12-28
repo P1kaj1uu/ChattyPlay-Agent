@@ -1,3 +1,5 @@
+import { useOutletContext } from 'react-router-dom'
+import type { Account } from '@/types/goofish'
 import React, { useEffect, useState } from 'react'
 import { 
   Card, 
@@ -22,7 +24,7 @@ import {
   ReloadOutlined,
   GiftOutlined
 } from '@ant-design/icons'
-import { autoSellApi, accountApi } from '@/services/goofish'
+import { autoSellApi } from '@/services/goofish'
 import type { AutoSellRule } from '@/types/goofish'
 
 const { TextArea } = Input
@@ -30,22 +32,26 @@ const { Option } = Select
 const { Text } = Typography
 
 const DELIVERY_TYPES = [
-  { value: 'static', label: '静态内容' },
+  { value: 'fixed', label: '静态内容' },
   { value: 'api', label: 'API 接口' }
 ]
 
 const AutoSell: React.FC = () => {
   const [rules, setRules] = useState<AutoSellRule[]>([])
-  const [accounts, setAccounts] = useState<any[]>([])
+  const accounts = useOutletContext<Account[]>()
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [editingId, setEditingId] = useState<number | null>(null)
   const [form] = Form.useForm()
-  const [deliveryType, setDeliveryType] = useState<'static' | 'api'>('static')
+  const editor = React.useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (editingId) editor.current?.scrollIntoView({ block: 'nearest' })
+  }, [editingId])
+  const [deliveryType, setDeliveryType] = useState<'fixed' | 'api'>('fixed')
 
   useEffect(() => {
     loadRules()
-    loadAccounts()
   }, [])
 
   const loadRules = async () => {
@@ -60,28 +66,28 @@ const AutoSell: React.FC = () => {
     }
   }
 
-  const loadAccounts = async () => {
-    try {
-      const response = await accountApi.getAccounts()
-      setAccounts(response.data?.accounts || [])
-    } catch (error) {
-      console.error('加载账号失败:', error)
-    }
-  }
-
   const onFinish = async (values: any) => {
     setSaving(true)
     try {
-      const data = {
-        ...values,
-        deliveryType: deliveryType,
-        apiConfig: deliveryType === 'api' ? JSON.stringify({
-          url: values.apiUrl,
-          method: values.apiMethod || 'GET',
-          headers: values.apiHeaders || '{}'
-        }) : undefined
+      const { apiUrl, apiMethod, apiHeaders, ...fields } = values
+      let headers: Record<string, string> = {}
+      if (deliveryType === 'api' && apiHeaders?.trim()) {
+        try {
+          headers = JSON.parse(apiHeaders)
+          if (!headers || Array.isArray(headers) || typeof headers !== 'object' ||
+            Object.values(headers).some(value => typeof value !== 'string')) throw new Error()
+        } catch {
+          form.setFields([{ name: 'apiHeaders', errors: ['请输入键和值均为字符串的 JSON 对象'] }])
+          return
+        }
       }
-      
+      const data = {
+        ...fields,
+        accountId: fields.accountId || null,
+        itemId: fields.itemId?.trim() || null,
+        deliveryType,
+        apiConfig: deliveryType === 'api' ? { url: apiUrl, method: apiMethod || 'GET', headers } : null
+      }
       if (editingId) {
         await autoSellApi.updateRule(editingId, data)
         message.success('更新成功')
@@ -90,6 +96,7 @@ const AutoSell: React.FC = () => {
         message.success('添加成功')
       }
       form.resetFields()
+      setDeliveryType('fixed')
       setEditingId(null)
       loadRules()
     } catch (error) {
@@ -100,23 +107,30 @@ const AutoSell: React.FC = () => {
   }
 
   const onEdit = (record: AutoSellRule) => {
+    if (record.deliveryType === 'stock') {
+      message.info('库存规则暂不支持在此编辑')
+      return
+    }
+    form.resetFields()
     setEditingId(record.id)
-    const type = record.deliveryType || 'static'
-    setDeliveryType(type as any)
+    const type = record.deliveryType === 'api' ? 'api' : 'fixed'
+    setDeliveryType(type)
     
     const formValues: any = {
       name: record.name,
       enabled: record.enabled,
       itemId: record.itemId,
       accountId: record.accountId,
-      triggerOn: record.triggerOn,
+      triggerOn: record.triggerOn === 'ordered' ? undefined : record.triggerOn,
       deliveryContent: record.deliveryContent
     }
     
     if (type === 'api' && record.apiConfig) {
       try {
-        const apiConfig = JSON.parse(record.apiConfig || '{}')
-        Object.assign(formValues, apiConfig)
+        const config = typeof record.apiConfig === 'string' ? JSON.parse(record.apiConfig) : record.apiConfig
+        formValues.apiUrl = config.url
+        formValues.apiMethod = config.method
+        formValues.apiHeaders = typeof config.headers === 'string' ? config.headers : JSON.stringify(config.headers || {})
       } catch (e) {
         console.error('解析 API 配置失败', e)
       }
@@ -128,7 +142,7 @@ const AutoSell: React.FC = () => {
   const onCancelEdit = () => {
     setEditingId(null)
     form.resetFields()
-    setDeliveryType('static')
+    setDeliveryType('fixed')
   }
 
   const onDelete = async (id: number) => {
@@ -174,7 +188,7 @@ const AutoSell: React.FC = () => {
       dataIndex: 'triggerOn',
       key: 'triggerOn',
       render: (trigger: string) => (
-        <Tag>{trigger === 'paid' ? '付款后' : '下单后'}</Tag>
+        <Tag>{trigger === 'paid' ? '付款后' : trigger === 'confirmed' ? '待收货后' : '请重新选择触发时机'}</Tag>
       )
     },
     {
@@ -213,23 +227,23 @@ const AutoSell: React.FC = () => {
   return (
     <div>
       {/* 规则列表 */}
-      <Card style={{ marginBottom: 16 }}>
+      <Card className="gf-table" style={{ marginBottom: 16 }}
+        title="规则列表" extra={<Button type="text" icon={<ReloadOutlined />} onClick={loadRules}>刷新</Button>}>
         <Table
           columns={columns}
           dataSource={rules}
           rowKey="id"
           loading={loading}
-          pagination={{ pageSize: 10 }}
+          pagination={{ pageSize: 10, hideOnSinglePage: true }}
           scroll={{ x: 'max-content' }}
         />
       </Card>
 
       {/* 添加/编辑表单 */}
-      <Row gutter={16}>
-        <Col xs={24} md={12}>
+      <Row gutter={[20, 12]}>
+        <Col ref={editor} xs={24} lg={15}>
           <Card
             title={editingId ? '编辑规则' : '添加规则'}
-            extra={!editingId && <Button icon={<ReloadOutlined />} onClick={loadRules}>刷新</Button>}
           >
             <Form
               form={form}
@@ -259,7 +273,7 @@ const AutoSell: React.FC = () => {
                   >
                     <Select>
                       <Option value="paid">付款后</Option>
-                      <Option value="ordered">下单后</Option>
+                      <Option value="confirmed">进入待收货状态后</Option>
                     </Select>
                   </Form.Item>
                 </Col>
@@ -295,19 +309,19 @@ const AutoSell: React.FC = () => {
               <Form.Item label="发货方式">
                 <Select
                   value={deliveryType}
-                  onChange={(value) => setDeliveryType(value as any)}
+                  onChange={setDeliveryType}
                 >
-                  <Option value="static">静态发货</Option>
+                  <Option value="fixed">静态发货</Option>
                   <Option value="api">API 发货</Option>
                 </Select>
               </Form.Item>
 
-              {deliveryType === 'static' ? (
+              {deliveryType === 'fixed' ? (
                 <Form.Item
                   label="发货内容"
                   name="deliveryContent"
                   rules={[{ required: true, message: '请输入发货内容' }]}
-                  extra="支持变量：{订单号}、{商品名}、{买家昵称}"
+                  extra="该内容将原样发送给买家"
                 >
                   <TextArea rows={4} placeholder="例如：您的卡密是：ABC123" />
                 </Form.Item>
@@ -316,7 +330,7 @@ const AutoSell: React.FC = () => {
                   <Form.Item
                     label="API 地址"
                     name="apiUrl"
-                    rules={[{ required: true, message: '请输入 API 地址' }]}
+                    rules={[{ required: true, type: 'url', message: '请输入有效的 API 地址' }]}
                   >
                     <Input placeholder="https://api.example.com/deliver" autoComplete="off" />
                   </Form.Item>
@@ -352,7 +366,7 @@ const AutoSell: React.FC = () => {
                 </>
               )}
 
-              {deliveryType === 'static' && (
+              {deliveryType === 'fixed' && (
                 <Form.Item
                   label="启用状态"
                   name="enabled"
@@ -384,24 +398,15 @@ const AutoSell: React.FC = () => {
         </Col>
 
         {/* 说明卡片 */}
-        <Col xs={24} md={12}>
-          <Card title="使用说明" size="small">
+        <Col xs={24} lg={9}>
+          <Card className="gf-guide" title="使用说明" size="small">
             <Space direction="vertical" size="small">
-              <Text>自动发货规则会在订单触发指定条件后自动执行发货操作。</Text>
-              <Text strong>发货方式说明：</Text>
-              <ul style={{ paddingLeft: 16, margin: 0, fontSize: '12px', color: '#666' }}>
-                <li><strong>静态发货</strong>：直接返回预设的文本内容，支持变量</li>
-                <li><strong>API 发货</strong>：调用外部 API 接口获取发货内容</li>
+              <Text>订单进入指定状态时，系统会匹配已启用的规则。</Text>
+              <ul style={{ paddingLeft: 16, margin: 0 }}>
+                <li><strong>静态发货</strong>直接发送填写的内容。</li>
+                <li><strong>API 发货</strong>从外部接口获取内容。地址中可用 <code>{'{{orderId}}'}</code> 传递订单号。</li>
               </ul>
-              <Text strong style={{ marginTop: 8 }}>支持的变量：</Text>
-              <ul style={{ paddingLeft: 16, margin: 0, fontSize: '12px', color: '#666' }}>
-                <li><code>{"{订单号}"}</code> - 订单编号</li>
-                <li><code>{"{商品名}"}</code> - 商品名称</li>
-                <li><code>{"{买家昵称}"}</code> - 买家昵称</li>
-              </ul>
-              <Text type="secondary" style={{ fontSize: '12px' }}>
-                提示：商品ID和账号ID留空时，规则将应用于所有商品和所有账号。
-              </Text>
+              <Text type="secondary">商品和账号都留空时，规则适用于所有商品和账号。</Text>
             </Space>
           </Card>
         </Col>

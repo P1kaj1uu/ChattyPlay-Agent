@@ -15,14 +15,19 @@ import type {
 export function getConversations(limit = 20, offset = 0): DbConversation[] {
   const stmt = db.prepare(`
         SELECT account_id, chat_id, user_id, user_name, user_avatar, last_message, last_time, unread
-        FROM conversations ORDER BY last_time DESC LIMIT ? OFFSET ?
+        FROM conversations
+        WHERE account_id IN (SELECT id FROM accounts WHERE enabled = 1)
+        ORDER BY last_time DESC, account_id, chat_id LIMIT ? OFFSET ?
     `);
   return stmt.all(limit, offset) as DbConversation[];
 }
 
 // 获取对话总数
 export function getConversationCount(): number {
-  const stmt = db.prepare("SELECT COUNT(*) as count FROM conversations");
+  const stmt = db.prepare(`
+    SELECT COUNT(*) as count FROM conversations
+    WHERE account_id IN (SELECT id FROM accounts WHERE enabled = 1)
+  `);
   return (stmt.get() as { count: number }).count;
 }
 
@@ -140,10 +145,13 @@ export function getConversationMessageCount(
   return (stmt.get(accountId, chatId) as { count: number }).count;
 }
 
-// 获取所有消息总数
-export function getAllMessagesCount(): number {
+// 统计已启用账号的消息总数
+export function getEnabledAccountMessageCount(): number {
   const stmt = db.prepare(
-    "SELECT COUNT(*) as count FROM conversation_messages",
+    `SELECT COUNT(*) AS count
+     FROM conversation_messages AS m
+     JOIN accounts AS a ON a.id = m.account_id
+     WHERE a.enabled = 1`,
   );
   return (stmt.get() as { count: number }).count;
 }

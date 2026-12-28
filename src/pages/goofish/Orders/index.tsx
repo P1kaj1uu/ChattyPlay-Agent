@@ -1,4 +1,6 @@
-import React, { useEffect, useState } from 'react'
+import { useOutletContext } from 'react-router-dom'
+import type { Account } from '@/types/goofish'
+import React, { useEffect, useRef, useState } from 'react'
 import { 
   Card, 
   Table, 
@@ -6,7 +8,6 @@ import {
   Tag, 
   Button, 
   Select, 
-  Input, 
   Image, 
   Modal, 
   Form, 
@@ -20,15 +21,12 @@ import {
 import {
   ReloadOutlined,
   SendOutlined,
-  ShoppingCartOutlined,
-  DollarOutlined,
   CheckCircleOutlined
 } from '@ant-design/icons'
-import { orderApi, accountApi } from '@/services/goofish'
+import { orderApi } from '@/services/goofish'
 import type { Order } from '@/types/goofish'
 
 const { Option } = Select
-const { TextArea } = Input
 const { Text } = Typography
 
 enum OrderStatus {
@@ -37,7 +35,7 @@ enum OrderStatus {
   PENDING_SHIPMENT = 2,
   PENDING_RECEIPT = 3,
   COMPLETED = 4,
-  CLOSED = 5
+  CLOSED = 6
 }
 
 const STATUS_CONFIG: Record<number, { text: string; color: string }> = {
@@ -51,10 +49,11 @@ const STATUS_CONFIG: Record<number, { text: string; color: string }> = {
 
 const Orders: React.FC = () => {
   const [orders, setOrders] = useState<Order[]>([])
-  const [accounts, setAccounts] = useState<any[]>([])
+  const accounts = useOutletContext<Account[]>()
   const [loading, setLoading] = useState(false)
   const [refreshingId, setRefreshingId] = useState<string | null>(null)
   const [shippingModalVisible, setShippingModalVisible] = useState(false)
+  const [shipping, setShipping] = useState(false)
   const [currentOrder, setCurrentOrder] = useState<Order | null>(null)
   const [shippingForm] = Form.useForm()
   const [isMobile, setIsMobile] = useState(false)
@@ -78,22 +77,25 @@ const Orders: React.FC = () => {
     return () => window.removeEventListener('resize', checkMobile)
   }, [])
 
+  useEffect(() => {
+    if (selectedAccountId && !accounts.some(a => a.id === selectedAccountId)) {
+      setSelectedAccountId('')
+      setCurrentPage(1)
+    }
+    if (currentOrder && !accounts.some(a => a.id === currentOrder.accountId)) {
+      setShippingModalVisible(false)
+      setCurrentOrder(null)
+    }
+  }, [accounts, selectedAccountId, currentOrder])
+
   // 加载数据
   useEffect(() => {
-    loadAccounts()
     loadOrders()
   }, [selectedAccountId, selectedStatus, currentPage])
 
-  const loadAccounts = async () => {
-    try {
-      const response = await accountApi.getAccounts()
-      setAccounts(response.data?.accounts || [])
-    } catch (error) {
-      console.error('加载账号失败:', error)
-    }
-  }
-
+  const orderRequest = useRef(0)
   const loadOrders = async () => {
+    const request = ++orderRequest.current
     setLoading(true)
     try {
       const params: any = {
@@ -104,19 +106,20 @@ const Orders: React.FC = () => {
       if (selectedStatus !== '') params.status = selectedStatus
 
       const response = await orderApi.getOrders(params)
+      if (request !== orderRequest.current) return
       setOrders(response.data?.orders || [])
       setTotal(response.data?.total || 0)
     } catch (error) {
-      message.error('加载订单列表失败')
+      if (request === orderRequest.current) message.error('加载订单列表失败')
     } finally {
-      setLoading(false)
+      if (request === orderRequest.current) setLoading(false)
     }
   }
 
   const onRefresh = async (orderId: string) => {
     setRefreshingId(orderId)
     try {
-      await orderApi.getOrder(Number(orderId.split('-')[1]))
+      await orderApi.refreshOrder(orderId)
       message.success('刷新成功')
       loadOrders()
     } catch (error) {
@@ -133,24 +136,21 @@ const Orders: React.FC = () => {
   }
 
   const onShipSubmit = async (values: any) => {
-    if (!currentOrder) return
-
+    if (!currentOrder || shipping) return
+    setShipping(true)
     try {
-      await orderApi.confirmShipment(currentOrder.id, {
-        shipmentType: values.shipmentType,
-        ...values.shipmentType === 'manual' && {
-          company: values.company,
-          trackingNumber: values.trackingNumber
-        },
-        ...values.shipmentType === 'free' && {
-          freeShippingReason: values.freeShippingReason
-        }
-      })
+      if (values.shipmentType === 'free') {
+        await orderApi.freeShipping(currentOrder.orderId)
+      } else {
+        await orderApi.confirmShipment(currentOrder.orderId)
+      }
       message.success('发货成功')
       setShippingModalVisible(false)
       loadOrders()
     } catch (error) {
-      message.error('发货失败')
+      message.error('发货失败，请核对订单状态后再试')
+    } finally {
+      setShipping(false)
     }
   }
 
@@ -168,10 +168,9 @@ const Orders: React.FC = () => {
 
   // 统计数据
   const stats = {
-    total: orders.length,
     pendingShipment: orders.filter(o => o.status === OrderStatus.PENDING_SHIPMENT).length,
     totalAmount: orders.reduce((sum, o) => {
-      const price = parseFloat(o.price || '0')
+      const price = parseFloat((o.price || '0').replace(/[¥￥,]/g, '')) || 0
       return sum + price
     }, 0)
   }
@@ -211,7 +210,7 @@ const Orders: React.FC = () => {
       dataIndex: 'price',
       key: 'price',
       render: (price?: string) => (
-        <Text strong style={{ color: '#ff4d4f' }}>
+        <Text strong style={{ color: '#27362e' }}>
           ¥{price || '0.00'}
         </Text>
       )
@@ -246,7 +245,7 @@ const Orders: React.FC = () => {
               loading={refreshingId === record.orderId}
             />
           </Tooltip>
-          {record.status === OrderStatus.PENDING_SHIPMENT && (
+          {record.status === OrderStatus.PENDING_SHIPMENT && accounts.some(a => a.id === record.accountId) && (
             <Button 
               type="primary" 
               size="small"
@@ -264,41 +263,13 @@ const Orders: React.FC = () => {
   return (
     <div>
       {/* 统计卡片 */}
-      <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
-        <Col xs={24} sm={12} md={8}>
-          <Card>
-            <Statistic
-              title="总订单数"
-              value={total}
-              prefix={<ShoppingCartOutlined />}
-            />
-          </Card>
-        </Col>
-        <Col xs={24} sm={12} md={8}>
-          <Card>
-            <Statistic
-              title="待发货"
-              value={stats.pendingShipment}
-              prefix={<SendOutlined />}
-              valueStyle={{ color: '#ff4d4f' }}
-            />
-          </Card>
-        </Col>
-        <Col xs={24} sm={12} md={8}>
-          <Card>
-            <Statistic
-              title="总金额"
-              value={stats.totalAmount}
-              prefix={<DollarOutlined />}
-              precision={2}
-              valueStyle={{ color: '#52c41a' }}
-            />
-          </Card>
-        </Col>
-      </Row>
+      <div className="gf-summary" style={{ marginBottom: 16 }}>
+        <Statistic title="总订单数" value={total} />
+        <Statistic title="本页待发货" value={stats.pendingShipment} />
+        <Statistic title="本页金额（元）" value={stats.totalAmount} precision={2} />
+      </div>
 
-      {/* 筛选条件 */}
-      <Card style={{ marginBottom: 16 }}>
+      <Card className="gf-filter" style={{ marginBottom: 16 }}>
         <Space size="middle" wrap>
           <Select
             style={{ width: isMobile ? '100%' : 150, maxWidth: 200 }}
@@ -341,7 +312,7 @@ const Orders: React.FC = () => {
       </Card>
 
       {/* 订单列表 */}
-      <Card>
+      <Card className="gf-table">
         <Table
           columns={columns}
           dataSource={orders}
@@ -354,6 +325,7 @@ const Orders: React.FC = () => {
             total,
             onChange: (page) => setCurrentPage(page),
             showSizeChanger: false,
+            hideOnSinglePage: true,
             simple: true
           }}
           expandable={{
@@ -392,10 +364,10 @@ const Orders: React.FC = () => {
       </Card>
 
       {/* 发货弹窗 */}
-      <Modal
+      <Modal rootClassName="gf-modal"
         title="确认发货"
         open={shippingModalVisible}
-        onCancel={() => setShippingModalVisible(false)}
+        onCancel={() => !shipping && setShippingModalVisible(false)}
         footer={null}
       >
         <Form
@@ -410,57 +382,19 @@ const Orders: React.FC = () => {
           >
             <Select placeholder="请选择">
               <Option value="free">免拼发货</Option>
-              <Option value="manual">手动发货</Option>
+              <Option value="manual">无需物流发货</Option>
             </Select>
           </Form.Item>
 
-          <Form.Item noStyle shouldUpdate={(prev, curr) => prev.shipmentType !== curr.shipmentType}>
-            {({ getFieldValue }) => {
-              const shipmentType = getFieldValue('shipmentType')
-              
-              if (shipmentType === 'manual') {
-                return (
-                  <>
-                    <Form.Item
-                      label="物流公司"
-                      name="company"
-                      rules={[{ required: true, message: '请输入物流公司' }]}
-                    >
-                      <Input placeholder="如：顺丰速运" autoComplete="off" />
-                    </Form.Item>
-                    <Form.Item
-                      label="物流单号"
-                      name="trackingNumber"
-                      rules={[{ required: true, message: '请输入物流单号' }]}
-                    >
-                      <Input placeholder="请输入物流单号" autoComplete="off" />
-                    </Form.Item>
-                  </>
-                )
-              }
-              
-              if (shipmentType === 'free') {
-                return (
-                  <Form.Item
-                    label="免拼原因"
-                    name="freeShippingReason"
-                    rules={[{ required: true, message: '请输入免拼原因' }]}
-                  >
-                    <TextArea rows={3} placeholder="请输入免拼原因" />
-                  </Form.Item>
-                )
-              }
-              
-              return null
-            }}
-          </Form.Item>
+          <p>订单号 {currentOrder?.orderId}</p>
+          <p>仅支持无需物流或免拼发货。需要填写物流单号的订单请在闲鱼客户端处理。</p>
 
           <Form.Item>
             <Space style={{ width: '100%', justifyContent: 'flex-end' }}>
-              <Button onClick={() => setShippingModalVisible(false)}>
+              <Button disabled={shipping} onClick={() => setShippingModalVisible(false)}>
                 取消
               </Button>
-              <Button type="primary" htmlType="submit" icon={<CheckCircleOutlined />}>
+              <Button type="primary" htmlType="submit" loading={shipping} icon={<CheckCircleOutlined />}>
                 确认发货
               </Button>
             </Space>

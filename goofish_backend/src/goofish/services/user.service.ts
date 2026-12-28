@@ -4,6 +4,7 @@
 
 import { API_ENDPOINTS, WS_CONFIG } from "../core/constants";
 import { CookiesManager } from "../core/cookies.manager";
+import { mergeCookies, parseCookies, parseSetCookieHeaders } from "../utils/cookies";
 import { generateSign } from "../utils/crypto";
 import { createLogger } from "../core/logger";
 import { getUserAvatar, saveUserAvatar, hasUserAvatar } from "../db/index";
@@ -131,14 +132,29 @@ export async function fetchUserHead(
   }
 }
 
+// 新凭据在验证完成前仅保存在本次请求内，避免覆盖正在使用的账号。
+type PendingLogin = { cookies: string };
+
+function updateSession(accountId: string, res: Response, pending?: PendingLogin) {
+  if (!pending) {
+    CookiesManager.handleResponseCookies(accountId, res);
+    return;
+  }
+  const changes = parseSetCookieHeaders(res.headers.getSetCookie?.() || []);
+  if (Object.keys(changes).length) {
+    pending.cookies = mergeCookies(pending.cookies, changes);
+  }
+}
+
 /**
  * 获取登录用户ID
  */
 export async function fetchLoginUserId(
   accountId: string,
+  pending?: PendingLogin,
 ): Promise<string | null> {
   try {
-    const cookiesStr = CookiesManager.getCookies(accountId);
+    const cookiesStr = pending?.cookies ?? CookiesManager.getCookies(accountId);
     if (!cookiesStr) {
       logger.error(`[${accountId}] 无法获取 cookies`);
       return null;
@@ -146,7 +162,7 @@ export async function fetchLoginUserId(
 
     const timestamp = Date.now().toString();
     const dataVal = JSON.stringify({});
-    const h5Token = CookiesManager.getH5Token(accountId);
+    const h5Token = parseCookies(cookiesStr)._m_h5_tk?.split("_")[0] || "";
     const sign = generateSign(timestamp, h5Token, dataVal);
 
     const params = new URLSearchParams({
@@ -176,7 +192,7 @@ export async function fetchLoginUserId(
       body: `data=${encodeURIComponent(dataVal)}`,
     });
 
-    CookiesManager.handleResponseCookies(accountId, res);
+    updateSession(accountId, res, pending);
 
     const resJson = await res.json();
 
@@ -204,9 +220,10 @@ export async function fetchLoginUserId(
  */
 export async function fetchUserProfile(
   accountId: string,
+  pending?: PendingLogin,
 ): Promise<Omit<AccountUserInfo, "userId"> | null> {
   try {
-    const cookiesStr = CookiesManager.getCookies(accountId);
+    const cookiesStr = pending?.cookies ?? CookiesManager.getCookies(accountId);
     if (!cookiesStr) {
       logger.error(`[${accountId}] 无法获取 cookies`);
       return null;
@@ -214,7 +231,7 @@ export async function fetchUserProfile(
 
     const timestamp = Date.now().toString();
     const dataVal = JSON.stringify({});
-    const h5Token = CookiesManager.getH5Token(accountId);
+    const h5Token = parseCookies(cookiesStr)._m_h5_tk?.split("_")[0] || "";
     const sign = generateSign(timestamp, h5Token, dataVal);
 
     const params = new URLSearchParams({
@@ -244,7 +261,7 @@ export async function fetchUserProfile(
       body: `data=${encodeURIComponent(dataVal)}`,
     });
 
-    CookiesManager.handleResponseCookies(accountId, res);
+    updateSession(accountId, res, pending);
 
     const resJson = await res.json();
 
@@ -277,13 +294,14 @@ export async function fetchUserProfile(
  */
 export async function fetchUserInfo(
   accountId: string,
+  pending?: PendingLogin,
 ): Promise<AccountUserInfo | null> {
-  const userId = await fetchLoginUserId(accountId);
+  const userId = await fetchLoginUserId(accountId, pending);
   if (!userId) {
     return null;
   }
 
-  const profile = await fetchUserProfile(accountId);
+  const profile = await fetchUserProfile(accountId, pending);
   if (!profile) {
     return { userId, displayName: "", avatar: "" };
   }

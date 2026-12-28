@@ -1,4 +1,6 @@
-import React, { useEffect, useState } from 'react'
+import { useOutletContext } from 'react-router-dom'
+import type { Account } from '@/types/goofish'
+import React, { useEffect, useRef, useState } from 'react'
 import {
   Card,
   Row,
@@ -9,8 +11,7 @@ import {
   Select,
   Space,
   Typography,
-  Badge,
-  Tooltip,
+  Statistic,
   Spin,
   Empty,
   message
@@ -19,7 +20,7 @@ import {
   ReloadOutlined,
   ShoppingOutlined,
 } from '@ant-design/icons'
-import { accountApi, goodsApi } from '@/services/goofish'
+import { goodsApi } from '@/services/goofish'
 
 const { Option } = Select
 const { Text } = Typography
@@ -41,7 +42,7 @@ interface GoodsItem {
 
 const Goods: React.FC = () => {
   const [goods, setGoods] = useState<GoodsItem[]>([])
-  const [accounts, setAccounts] = useState<any[]>([])
+  const accounts = useOutletContext<Account[]>()
   const [loading, setLoading] = useState(false)
   const [selectedAccountId, setSelectedAccountId] = useState<string>(
     localStorage.getItem('goofish_goods_filter_account') || ''
@@ -50,44 +51,36 @@ const Goods: React.FC = () => {
     localStorage.getItem('goofish_goods_filter_status') || ''
   )
 
+  const [nextPage, setNextPage] = useState<number | null>(null)
+  const requestId = useRef(0)
+  const accountId = accounts.some(a => a.id === selectedAccountId) ? selectedAccountId : accounts[0].id
   useEffect(() => {
-    loadAccounts()
+    setSelectedAccountId(accountId)
+    localStorage.setItem('goofish_goods_filter_account', accountId)
+    setGoods([])
+    setNextPage(null)
     loadGoods()
-  }, [selectedAccountId, selectedStatus])
+    return () => { requestId.current++ }
+  }, [accountId])
 
-  const loadAccounts = async () => {
-    try {
-      const response = await accountApi.getAccounts()
-      const accountsData = response.data?.accounts || []
-      setAccounts(accountsData)
-
-      // 如果没有选中的账号且有账号数据，默认选中第一个
-      if (!selectedAccountId && accountsData.length > 0) {
-        const firstAccountId = accountsData[0].id
-        setSelectedAccountId(firstAccountId)
-        localStorage.setItem('goofish_goods_filter_account', firstAccountId)
-      } else {
-        localStorage.setItem('goofish_goods_filter_account', '选择账号')
-      }
-    } catch (error) {
-      console.error('加载账号列表失败', error)
-    }
-  }
-
-  const loadGoods = async () => {
+  const loadGoods = async (page = 1) => {
+    const request = ++requestId.current
     setLoading(true)
     try {
-      const params: any = {}
-      if (selectedAccountId) params.accountId = selectedAccountId
-      if (selectedStatus) params.status = selectedStatus
-
-      const response = await goodsApi.getGoods(params)
+      const response = await goodsApi.getGoods({ accountId, page })
+      if (request !== requestId.current) return
       const data = response.data
-      setGoods(data.items || [])
+      const items: GoodsItem[] = data.items || []
+      setGoods(previous => {
+        if (page === 1) return items
+        const keys = new Set(previous.map(item => item.id))
+        return [...previous, ...items.filter(item => !keys.has(item.id))]
+      })
+      setNextPage(data.nextPage && items.length ? page + 1 : null)
     } catch (error) {
-      message.error('加载商品列表失败')
+      if (request === requestId.current) message.error('加载商品列表失败')
     } finally {
-      setLoading(false)
+      if (request === requestId.current) setLoading(false)
     }
   }
 
@@ -136,53 +129,19 @@ const Goods: React.FC = () => {
   return (
     <div>
       {/* 统计卡片 */}
-      <Row gutter={16} style={{ marginBottom: 16 }}>
-        <Col xs={12} sm={6}>
-          <Card>
-            <div style={{ textAlign: 'center' }}>
-              <ShoppingOutlined style={{ fontSize: 24, color: '#1890ff' }} />
-              <div style={{ fontSize: 24, fontWeight: 'bold', marginTop: 8 }}>{stats.total}</div>
-              <div style={{ color: '#999' }}>商品总数</div>
-            </div>
-          </Card>
-        </Col>
-        <Col xs={12} sm={6}>
-          <Card>
-            <div style={{ textAlign: 'center' }}>
-              <Badge status="success" />
-              <div style={{ fontSize: 24, fontWeight: 'bold', marginTop: 8 }}>{stats.onSale}</div>
-              <div style={{ color: '#999' }}>在售</div>
-            </div>
-          </Card>
-        </Col>
-        <Col xs={12} sm={6}>
-          <Card>
-            <div style={{ textAlign: 'center' }}>
-              <Badge status="warning" />
-              <div style={{ fontSize: 24, fontWeight: 'bold', marginTop: 8 }}>{stats.offSale}</div>
-              <div style={{ color: '#999' }}>已下架</div>
-            </div>
-          </Card>
-        </Col>
-        <Col xs={12} sm={6}>
-          <Card>
-            <div style={{ textAlign: 'center' }}>
-              <Badge status="processing" />
-              <div style={{ fontSize: 24, fontWeight: 'bold', marginTop: 8 }}>{goods.filter(g => g.hasVideo).length}</div>
-              <div style={{ color: '#999' }}>含视频</div>
-            </div>
-          </Card>
-        </Col>
-      </Row>
+      <div className="gf-summary" style={{ marginBottom: 16 }}>
+        <Statistic title="已加载商品" value={stats.total} />
+        <Statistic title="在售" value={stats.onSale} />
+        <Statistic title="已下架" value={stats.offSale} />
+        <Statistic title="含视频" value={goods.filter(g => g.hasVideo).length} />
+      </div>
 
-      {/* 筛选条件 */}
-      <Card style={{ marginBottom: 16 }}>
+      <Card className="gf-filter" style={{ marginBottom: 16 }}>
         <Space size="middle" wrap>
           <Select
-            style={{ width: '100%', maxWidth: 200 }}
+            style={{ width: 180 }}
             placeholder="选择账号"
-            allowClear
-            value={selectedAccountId}
+            value={accountId}
             onChange={onAccountChange}
           >
             {accounts.map(account => (
@@ -193,7 +152,7 @@ const Goods: React.FC = () => {
           </Select>
 
           <Select
-            style={{ width: '100%', maxWidth: 150 }}
+            style={{ width: 120 }}
             placeholder="商品状态"
             value={selectedStatus}
             onChange={onStatusChange}
@@ -203,7 +162,7 @@ const Goods: React.FC = () => {
             <Option value="1">已下架</Option>
           </Select>
 
-          <Button icon={<ReloadOutlined />} onClick={loadGoods} loading={loading}>
+          <Button icon={<ReloadOutlined />} onClick={() => loadGoods()} loading={loading}>
             刷新
           </Button>
         </Space>
@@ -219,81 +178,30 @@ const Goods: React.FC = () => {
         ) : (
           <Row gutter={[16, 16]}>
             {filteredGoods.map(item => (
-              <Col xs={24} sm={12} md={8} lg={6} key={item.id}>
-                <Card
-                  hoverable
-                  style={{ height: 'auto', minHeight: 380 }}
-                  bodyStyle={{ padding: '12px', height: '100%', display: 'flex', flexDirection: 'column' }}
-                  cover={
-                    item.picUrl ? (
-                      <div style={{ height: 200, overflow: 'hidden', position: 'relative' }}>
-                        <Image
-                          src={item.picUrl}
-                          alt={item.title}
-                          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                          preview={false}
-                        />
-                        <div style={{ position: 'absolute', top: 8, right: 8 }}>
-                          <Tag color={getStatusColor(item.itemStatus)}>
-                            {getStatusText(item.itemStatus)}
-                          </Tag>
-                        </div>
-                      </div>
-                    ) : (
-                      <div style={{
-                        height: 200,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        background: '#f5f5f5'
-                      }}>
-                        <ShoppingOutlined style={{ fontSize: 48, color: '#d9d9d9' }} />
-                      </div>
-                    )
-                  }
-                >
-                  <Space direction="vertical" size="small" style={{ width: '100%', flex: 1 }}>
-                    <Tooltip title={item.title}>
-                      <Text strong ellipsis={{ tooltip: item.title }} style={{ display: 'block' }}>
-                        {item.title}
-                      </Text>
-                    </Tooltip>
-
-                    {item.price && (
-                      <Text type="danger" strong style={{ fontSize: 18 }}>
-                        ¥{item.price}
-                      </Text>
-                    )}
-
-                    <div style={{ flex: 1 }} />
-
-                    <div style={{ borderTop: '1px solid #f0f0f0', paddingTop: 8 }}>
-                      <Space direction="vertical" size="small" style={{ width: '100%' }}>
-                        <Row gutter={8} style={{ fontSize: 12, color: '#999' }}>
-                          <Col span={12}>
-                            {item.hasVideo ? '有视频' : '无视频'}
-                          </Col>
-                          {item.postInfo && (
-                            <Col span={12} style={{ textAlign: 'right' }}>
-                              <Tag color="blue" style={{ fontSize: 11 }}>{item.postInfo}</Tag>
-                            </Col>
-                          )}
-                        </Row>
-
-                        {item.accountId && (
-                          <Text type="secondary" style={{ fontSize: 12, display: 'flex', alignItems: 'center' }}>
-                            {getAccountNickname(item.accountId)}
-                          </Text>
-                        )}
-                      </Space>
-                    </div>
-                  </Space>
+              <Col xs={24} sm={12} lg={8} xl={6} key={item.id}>
+                <Card className="gf-product" cover={
+                  <div className="gf-product-photo">
+                    {item.picUrl ? <Image src={item.picUrl} alt={item.title} preview={false} /> : <ShoppingOutlined />}
+                    <Tag color={getStatusColor(item.itemStatus)}>{getStatusText(item.itemStatus)}</Tag>
+                  </div>
+                }>
+                  <Text strong ellipsis={{ tooltip: item.title }} style={{ display: 'block' }}>{item.title}</Text>
+                  <div className="gf-product-price">{item.price ? '¥' + String(item.price).replace(/^[¥￥]/, '') : '—'}</div>
+                  <div className="gf-product-meta">
+                    {item.accountId && <span>{getAccountNickname(item.accountId)}</span>}
+                    <span>{[item.hasVideo ? '有视频' : '无视频', item.postInfo].filter(Boolean).join(' · ')}</span>
+                  </div>
                 </Card>
               </Col>
             ))}
           </Row>
         )}
       </Spin>
+      {nextPage !== null && (
+        <Button block style={{ marginTop: 16 }} loading={loading} onClick={() => loadGoods(nextPage)}>
+          加载更多商品
+        </Button>
+      )}
     </div>
   )
 }

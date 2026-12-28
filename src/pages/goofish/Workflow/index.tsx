@@ -14,12 +14,14 @@ import {
   Col,
   Empty,
   Divider,
+  Popconfirm,
 } from 'antd'
 import { 
   PlusOutlined, 
   EditOutlined, 
   DeleteOutlined,
-  BranchesOutlined
+  BranchesOutlined,
+  ArrowRightOutlined
 } from '@ant-design/icons'
 import { workflowApi } from '@/services/goofish'
 import type { Workflow } from '@/types/goofish'
@@ -66,6 +68,7 @@ const Workflow: React.FC = () => {
     form.setFieldsValue({
       name: workflow.name,
       description: workflow.description,
+      isDefault: workflow.isDefault,
       enabled: workflow.enabled
     })
     setModalVisible(true)
@@ -90,7 +93,17 @@ const Workflow: React.FC = () => {
       } else {
         await workflowApi.createWorkflow({
           ...values,
-          definition: { nodes: [], edges: [] }
+          definition: {
+            nodes: [
+              { id: 'trigger', type: 'trigger', name: '触发', config: {}, posX: 100, posY: 200 },
+              { id: 'delivery', type: 'delivery', name: '发货', config: {}, posX: 350, posY: 200 },
+              { id: 'ship', type: 'ship', name: '标记发货', config: {}, posX: 600, posY: 200 }
+            ],
+            connections: [
+              { fromNode: 'trigger', fromOutput: 'output_1', toNode: 'delivery', toInput: 'input_1' },
+              { fromNode: 'delivery', fromOutput: 'output_1', toNode: 'ship', toInput: 'input_1' }
+            ]
+          }
         })
         message.success('创建成功')
       }
@@ -103,20 +116,22 @@ const Workflow: React.FC = () => {
 
   const renderWorkflowPreview = (workflow: Workflow) => {
     const nodeCount = workflow.definition?.nodes?.length || 0
-    const edgeCount = workflow.definition?.edges?.length || 0
+    const edgeCount = workflow.definition?.connections?.length || 0
     
     return (
       <Space direction="vertical" size="small" style={{ width: '100%' }}>
-        <Space wrap>
-          {workflow.definition?.nodes?.map((node: any) => {
-            const config = NODE_TYPES.find(t => t.value === node.type)
-            return (
-              <Tag key={node.id} color={config?.color}>
-                {config?.label || node.type}
-              </Tag>
-            )
-          })}
-        </Space>
+        <div className="gf-flow-steps">
+          {workflow.definition?.nodes?.map((node, index, nodes) => (
+            <React.Fragment key={node.id}>
+              {index > 0 && workflow.definition.connections?.some(
+                link => link.fromNode === nodes[index - 1].id && link.toNode === node.id
+              ) && <ArrowRightOutlined />}
+              <span className="gf-flow-step" data-trigger={node.type === 'trigger'}>
+                {node.name || NODE_TYPES.find(t => t.value === node.type)?.label || node.type}
+              </span>
+            </React.Fragment>
+          ))}
+        </div>
         <Text type="secondary" style={{ fontSize: '12px' }}>
           {nodeCount} 个节点 · {edgeCount} 条连线
         </Text>
@@ -153,13 +168,11 @@ const Workflow: React.FC = () => {
             </Button>
           </Empty>
         ) : (
-          <Row gutter={16}>
+          <Row gutter={[16, 16]}>
             {workflows.map((workflow) => (
-              <Col xs={24} sm={12} lg={8} key={workflow.id}>
-                <Card
+              <Col xs={24} md={12} xxl={8} key={workflow.id}>
+                <Card className="gf-flow"
                   size="small"
-                  style={{ marginBottom: 16 }}
-                  bodyStyle={{ padding: '16px' }}
                 >
                   <Space direction="vertical" style={{ width: '100%' }} size="small">
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start' }}>
@@ -168,7 +181,7 @@ const Workflow: React.FC = () => {
                           {workflow.name}
                         </Title>
                         {workflow.isDefault && (
-                          <Tag color="blue">默认</Tag>
+                          <Tag color="green">默认</Tag>
                         )}
                         {!workflow.enabled && (
                           <Tag color="default">已禁用</Tag>
@@ -181,13 +194,12 @@ const Workflow: React.FC = () => {
                           icon={<EditOutlined />}
                           onClick={() => onEdit(workflow)}
                         />
-                        <Button
-                          type="text"
-                          size="small"
-                          danger
-                          icon={<DeleteOutlined />}
-                          onClick={() => onDelete(workflow.id)}
-                        />
+                        {!workflow.isDefault && (
+                          <Popconfirm title="确定删除此工作流？" onConfirm={() => onDelete(workflow.id)}
+                            okText="删除" cancelText="取消">
+                            <Button type="text" size="small" danger aria-label="删除工作流" icon={<DeleteOutlined />} />
+                          </Popconfirm>
+                        )}
                       </Space>
                     </div>
                     
@@ -209,7 +221,7 @@ const Workflow: React.FC = () => {
       </Card>
 
       {/* 编辑/创建工作流弹窗 */}
-      <Modal
+      <Modal rootClassName="gf-modal"
         title={editingId ? '编辑工作流' : '新建工作流'}
         open={modalVisible}
         onCancel={() => setModalVisible(false)}
@@ -226,6 +238,7 @@ const Workflow: React.FC = () => {
         >
           <Form.Item
             label="工作流名称"
+            extra={!editingId ? '使用标准流程，触发后发送内容，再标记无需物流发货。' : undefined}
             name="name"
             rules={[{ required: true, message: '请输入工作流名称' }]}
           >
@@ -243,7 +256,7 @@ const Workflow: React.FC = () => {
             label="设为默认"
             name="isDefault"
             valuePropName="checked"
-            extra="默认工作流将自动应用于新创建的自动发货规则"
+            extra="未指定流程的发货规则都会使用默认工作流"
           >
             <Switch />
           </Form.Item>

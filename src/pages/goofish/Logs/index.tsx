@@ -8,7 +8,7 @@ import {
   Button,
   Typography,
   Input,
-  Grid
+  Switch
 } from 'antd'
 import {
   ReloadOutlined,
@@ -24,7 +24,6 @@ import type { LogEntry } from '@/types/goofish'
 const { Option } = Select
 const { Text } = Typography
 const { Search } = Input
-const { useBreakpoint } = Grid
 
 const LEVEL_CONFIG: Record<string, { color: string; icon: any }> = {
   DEBUG: { color: 'default', icon: <BugOutlined /> },
@@ -38,14 +37,11 @@ const LEVEL_CONFIG: Record<string, { color: string; icon: any }> = {
 }
 
 const Logs: React.FC = () => {
-  const screens = useBreakpoint()
-  const isMobile = !screens.md
 
   const [logs, setLogs] = useState<LogEntry[]>([])
   const [loading, setLoading] = useState(false)
   const [levelFilter, setLevelFilter] = useState<string>('ALL')
   const [searchText, setSearchText] = useState('')
-  // @ts-ignore
   const [autoRefresh, setAutoRefresh] = useState(true)
 
   useEffect(() => {
@@ -77,18 +73,10 @@ const Logs: React.FC = () => {
         if (parts.length >= 3) {
           const [timeStr, levelStr, ...rest] = parts
           timestamp = timeStr
-          level = levelStr as LogEntry['level']
+          level = levelStr.trim() as LogEntry['level']
 
-          // 最后一部分是消息，中间的是上下文
-          const contextAndMessage = rest.join(' | ')
-          const messageParts = contextAndMessage.split('] ')
-
-          if (messageParts.length > 1) {
-            context = messageParts[0].replace('[', '').replace(']', '')
-            message = messageParts.slice(1).join('] ')
-          } else {
-            message = contextAndMessage
-          }
+          if (rest.length > 1) context = rest.shift()?.trim()
+          message = rest.join(' | ')
         }
 
         return {
@@ -129,117 +117,43 @@ const Logs: React.FC = () => {
 
   return (
     <div>
-      <Card
-        title="系统日志"
-        styles={{
-          body: { padding: isMobile ? '12px' : '24px' },
-          header: { padding: isMobile ? '12px 16px' : undefined }
-        }}
-        extra={
-          !isMobile && (
-            <Space>
-              <Select
-                value={levelFilter}
-                onChange={setLevelFilter}
-                style={{ width: 120 }}
-              >
-                <Option value="ALL">全部级别</Option>
-                <Option value="ERROR">错误</Option>
-                <Option value="WARN">警告</Option>
-                <Option value="INFO">信息</Option>
-                <Option value="DEBUG">调试</Option>
-              </Select>
-              <Search
-                placeholder="搜索日志"
-                allowClear
-                style={{ width: 200 }}
-                onChange={(e) => setSearchText(e.target.value)}
-                prefix={<SearchOutlined />}
-              />
-              <Button
-                icon={<ReloadOutlined />}
-                onClick={loadLogs}
-                loading={loading}
-              >
-                刷新
-              </Button>
-            </Space>
-          )
-        }
-      >
-        {/* 移动端筛选区域 */}
-        {isMobile && (
-          <Space direction="vertical" style={{ width: '100%', marginBottom: 16 }} size="small">
-            <Space wrap>
-              <Select
-                value={levelFilter}
-                onChange={setLevelFilter}
-                style={{ width: 100 }}
-                size="small"
-              >
-                <Option value="ALL">全部级别</Option>
-                <Option value="ERROR">错误</Option>
-                <Option value="WARN">警告</Option>
-                <Option value="INFO">信息</Option>
-                <Option value="DEBUG">调试</Option>
-              </Select>
-              <Search
-                placeholder="搜索日志"
-                allowClear
-                style={{ width: 140 }}
-                size="small"
-                onChange={(e) => setSearchText(e.target.value)}
-                prefix={<SearchOutlined />}
-              />
-              <Button
-                icon={<ReloadOutlined />}
-                onClick={loadLogs}
-                loading={loading}
-                size="small"
-              >
-                刷新
-              </Button>
-            </Space>
-          </Space>
-        )}
+      <Card className="gf-logs">
+        <Space wrap style={{ marginBottom: 12 }}>
+          <Switch checked={autoRefresh} onChange={setAutoRefresh} checkedChildren="自动刷新" unCheckedChildren="已暂停" />
+          <Select
+            value={levelFilter}
+            onChange={setLevelFilter}
+            style={{ width: 120 }}
+          >
+            <Option value="ALL">全部级别</Option>
+            <Option value="ERROR">错误</Option>
+            <Option value="WARN">警告</Option>
+            <Option value="INFO">信息</Option>
+            <Option value="DEBUG">调试</Option>
+          </Select>
+          <Search
+            placeholder="搜索日志"
+            allowClear
+            style={{ width: 200 }}
+            onChange={(e) => setSearchText(e.target.value)}
+            prefix={<SearchOutlined />}
+          />
+          <Button
+            icon={<ReloadOutlined />}
+            onClick={loadLogs}
+            loading={loading}
+          >
+            刷新
+          </Button>
+        </Space>
         <List
           dataSource={filteredLogs}
           renderItem={(log) => (
-            <List.Item
-              key={log.id}
-              style={{
-                padding: isMobile ? '6px 0' : '8px 0',
-                borderBottom: '1px solid #f0f0f0'
-              }}
-            >
-              <Space direction="vertical" style={{ width: '100%' }} size="small">
-                <Space wrap={isMobile}>
-                  <Text type="secondary" style={{ fontSize: isMobile ? '11px' : '12px', fontFamily: 'monospace' }}>
-                    {formatTime(log.timestamp)}
-                  </Text>
-                  <Tag
-                    icon={getLevelIcon(log.level)}
-                    color={getLevelColor(log.level)}
-                    style={{ fontSize: isMobile ? '10px' : undefined }}
-                  >
-                    {log.level}
-                  </Tag>
-                  {log.context && (
-                    <Text type="secondary" style={{ fontSize: isMobile ? '11px' : '12px' }}>
-                      [{log.context}]
-                    </Text>
-                  )}
-                </Space>
-                <Text
-                  style={{
-                    fontFamily: 'monospace',
-                    fontSize: isMobile ? '12px' : '13px',
-                    wordBreak: 'break-all'
-                  }}
-                >
-                  {log.message}
-                </Text>
-              </Space>
+            <List.Item key={log.id}>
+              <time>{formatTime(log.timestamp)}</time>
+              <Tag icon={getLevelIcon(log.level)} color={getLevelColor(log.level)}>{log.level}</Tag>
+              <Text type="secondary">{log.context || '—'}</Text>
+              <code className="gf-log-message">{log.message}</code>
             </List.Item>
           )}
           loading={loading}

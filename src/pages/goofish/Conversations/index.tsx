@@ -1,13 +1,10 @@
 import React, { useEffect, useState, useRef } from 'react'
 import { 
-  Layout, 
   List, 
   Input, 
   Button, 
   Avatar, 
   Badge, 
-  Space, 
-  Typography, 
   message,
   Spin,
   Empty
@@ -15,15 +12,16 @@ import {
 import { 
   SendOutlined, 
   UserOutlined,
+  LeftOutlined,
   MessageOutlined
 } from '@ant-design/icons'
+import { useOutletContext } from 'react-router-dom'
+import type { Account } from '@/types/goofish'
 import { useGoofishWebSocket } from '@/hooks/goofish'
 import { conversationApi, messageApi } from '@/services/goofish'
 import type { Conversation } from '@/types/goofish'
 
 const { TextArea } = Input
-const { Sider, Content } = Layout
-const { Text } = Typography
 
 interface MessageItem {
   id?: number
@@ -35,10 +33,11 @@ interface MessageItem {
   timestamp?: number
 }
 
+const chatKey = (chat: Conversation) => JSON.stringify([chat.accountId, chat.chatId])
+
 export const Conversations: React.FC = () => {
   const { connected, ws } = useGoofishWebSocket({
     onMessage: (data) => {
-      console.log('[Conversations] 收到 WebSocket 消息:', data)
       // 处理 WebSocket 对话更新消息
       if (data.event === 'conversations' && data.data) {
         handleConversationsUpdate(data.data)
@@ -50,16 +49,36 @@ export const Conversations: React.FC = () => {
   const [conversations, setConversations] = useState<Conversation[]>([])
   const [selectedConversation, setSelectedConversation] = useState<Conversation | null>(null)
   const [messages, setMessages] = useState<MessageItem[]>([])
+  const [nextOffset, setNextOffset] = useState<number | null>(null)
+  const listRequest = useRef(0)
   const [loading, setLoading] = useState(false)
   const [messagesLoading, setMessagesLoading] = useState(false)
   const [sending, setSending] = useState(false)
   const [inputText, setInputText] = useState('')
   const [isMobile, setIsMobile] = useState(false)
   const [showChat, setShowChat] = useState(false)
-  const subscribedRef = useRef(false)
+  const accounts = useOutletContext<Account[]>()
+  const activeChat = useRef<string | null>(null)
+  const messageRequest = useRef(0)
+  const drafts = useRef(new Map<string, string>())
 
   useEffect(() => {
+    if (selectedConversation && !accounts.some(a => a.id === selectedConversation.accountId)) {
+      backToList()
+    }
+  }, [accounts, selectedConversation])
+
+  useEffect(() => {
+    const area = messagesEndRef.current?.closest('.gf-history')
+    if (area) area.scrollTop = area.scrollHeight
+  }, [messages, showChat, isMobile])
+
+  const accountKey = JSON.stringify(accounts.map(a => a.id).sort())
+  useEffect(() => {
     loadConversations()
+  }, [accountKey])
+
+  useEffect(() => {
     const checkMobile = () => {
       setIsMobile(window.innerWidth < 768)
     }
@@ -70,24 +89,22 @@ export const Conversations: React.FC = () => {
 
   // 订阅 WebSocket 对话更新
   useEffect(() => {
-    if (ws?.readyState === WebSocket.OPEN && !subscribedRef.current) {
+    if (ws?.readyState === WebSocket.OPEN) {
       console.log('[Conversations] 订阅对话更新')
       ws.send(JSON.stringify({
         action: 'subscribe',
         events: ['conversations'],
         params: { limit: 50 }
       }))
-      subscribedRef.current = true
     }
 
     return () => {
-      if (ws?.readyState === WebSocket.OPEN && subscribedRef.current) {
+      if (ws?.readyState === WebSocket.OPEN) {
         console.log('[Conversations] 取消订阅对话更新')
         ws.send(JSON.stringify({
           action: 'unsubscribe',
           events: ['conversations']
         }))
-        subscribedRef.current = false
       }
     }
   }, [ws])
@@ -109,13 +126,13 @@ export const Conversations: React.FC = () => {
 
       // 先添加新对话数据
       for (const conv of newConversations) {
-        updatedMap.set(conv.chatId, conv)
+        updatedMap.set(chatKey(conv), conv)
       }
 
       // 保留旧数据中不在新数据里的对话
       for (const conv of prevConversations) {
-        if (!updatedMap.has(conv.chatId)) {
-          updatedMap.set(conv.chatId, conv)
+        if (!updatedMap.has(chatKey(conv))) {
+          updatedMap.set(chatKey(conv), conv)
         }
       }
 
@@ -129,12 +146,15 @@ export const Conversations: React.FC = () => {
 
     // 如果当前正在查看某个对话，检查是否有新消息
     if (selectedConversation) {
-      const updatedConv = newConversations.find(c => c.chatId === selectedConversation.chatId)
+      const updatedConv = newConversations.find(c => chatKey(c) === chatKey(selectedConversation))
       if (updatedConv && updatedConv.unread > 0) {
         // 对话有新消息，重新加载消息
-        conversationApi.getConversation(selectedConversation.chatId).then(response => {
+        const request = ++messageRequest.current
+        conversationApi.getConversation(updatedConv.chatId, updatedConv.accountId).then(response => {
+          if (request !== messageRequest.current || activeChat.current !== chatKey(updatedConv)) return
           const newMessages = response.data?.messages || []
           setMessages(newMessages)
+          return conversationApi.markAsRead(updatedConv.chatId, updatedConv.accountId)
         }).catch(error => {
           console.error('加载消息失败:', error)
         })
@@ -204,54 +224,70 @@ export const Conversations: React.FC = () => {
     return date.toLocaleDateString('zh-CN')
   }
 
-  const loadConversations = async () => {
+  const loadConversations = async (offset = 0) => {
+    const request = ++listRequest.current
     setLoading(true)
     try {
-      const response = await conversationApi.getConversations({ limit: 50, offset: 0 })
-      setConversations(response.data?.conversations || [])
+      const response = await conversationApi.getConversations({ limit: 50, offset })
+      if (request !== listRequest.current) return
+      const page: Conversation[] = response.data.conversations
+      const next = offset + page.length
+      setNextOffset(page.length && next < response.data.total ? next : null)
+      setConversations(previous => {
+        if (!offset) return page
+        const keys = new Set(previous.map(chatKey))
+        return [...previous, ...page.filter(chat => !keys.has(chatKey(chat)))]
+      })
     } catch (error) {
-      message.error('加载对话列表失败')
+      if (request === listRequest.current) message.error('加载对话列表失败')
     } finally {
-      setLoading(false)
+      if (request === listRequest.current) setLoading(false)
     }
   }
 
   const selectConversation = async (conversation: Conversation) => {
+    const key = chatKey(conversation)
+    if (activeChat.current) drafts.current.set(activeChat.current, inputText)
+    activeChat.current = key
+    setInputText(drafts.current.get(key) || '')
+    setMessages([])
+    setShowChat(true)
     setSelectedConversation(conversation)
     setMessagesLoading(true)
 
+    const request = ++messageRequest.current
     // 标记对话为已读
-    try {
-      await conversationApi.markAsRead(conversation.chatId, conversation.accountId)
+    conversationApi.markAsRead(conversation.chatId, conversation.accountId).then(() => {
       // 更新对话列表中的未读数
       setConversations(prev =>
         prev.map(c =>
-          c.chatId === conversation.chatId ? { ...c, unread: 0 } : c
+          chatKey(c) === chatKey(conversation) ? { ...c, unread: 0 } : c
         )
       )
-    } catch (error) {
-      console.error('标记已读失败:', error)
-    }
+    }).catch(error => console.error('标记已读失败:', error))
 
     try {
-      const response = await conversationApi.getConversation(conversation.chatId)
+      const response = await conversationApi.getConversation(conversation.chatId, conversation.accountId)
+      if (request !== messageRequest.current) return
       setMessages(response.data?.messages || [])
-      if (isMobile) {
-        setShowChat(true)
-      }
     } catch (error) {
-      message.error('加载消息失败')
+      if (request === messageRequest.current) message.error('加载消息失败')
     } finally {
-      setMessagesLoading(false)
+      if (activeChat.current === key) setMessagesLoading(false)
     }
   }
 
   const backToList = () => {
+    if (activeChat.current) drafts.current.set(activeChat.current, inputText)
+    activeChat.current = null
+    messageRequest.current++
+    setMessages([])
     setShowChat(false)
     setSelectedConversation(null)
   }
 
   const sendMessage = async () => {
+    if (sending) return
     if (!inputText.trim() || !selectedConversation) {
       message.warning('请输入消息内容')
       return
@@ -266,6 +302,9 @@ export const Conversations: React.FC = () => {
         text: inputText.trim()
       })
       
+      const key = chatKey(selectedConversation)
+      drafts.current.delete(key)
+      if (activeChat.current !== key) return
       // 添加消息到列表
       setMessages(prev => [...prev, {
         content: inputText.trim(),
@@ -283,416 +322,105 @@ export const Conversations: React.FC = () => {
     }
   }
 
+  const loadMore = nextOffset !== null && (
+    <Button block type="text" loading={loading} onClick={() => loadConversations(nextOffset)}>
+      加载更多对话
+    </Button>
+  )
+  const visibleChats = conversations.filter(chat => accounts.some(a => a.id === chat.accountId))
+  const showThread = !isMobile || (showChat && selectedConversation)
   return (
-    <div style={{ height: isMobile ? 'calc(100vh - 120px)' : 'calc(100vh - 180px)' }}>
-      <Layout style={{ height: '100%', background: '#fff', borderRadius: 8 }}>
-        {/* 移动端：显示列表或聊天界面 */}
-        {isMobile ? (
-          showChat && selectedConversation ? (
-            // 移动端聊天界面
-            <Layout style={{ display: 'flex', flexDirection: 'column' }}>
-              {/* 头部 */}
-              <div style={{
-                padding: isMobile ? '8px 12px' : '12px 16px',
-                borderBottom: '1px solid #e8e8e8',
-                background: '#fafafa',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 8
-              }}>
-                <Button
-                  type="text"
-                  size="small"
-                  onClick={backToList}
-                  style={{ flexShrink: 0 }}
-                >
-                  ← 返回
-                </Button>
-                <Avatar
-                  size={32}
-                  src={selectedConversation.userAvatar}
-                  icon={!selectedConversation.userAvatar && <UserOutlined />}
-                />
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <Text strong style={{ fontSize: isMobile ? 14 : undefined }}>{selectedConversation.userName}</Text>
-                  <br />
-                  <Text type="secondary" style={{ fontSize: '11px' }}>
-                    {selectedConversation.userId}
-                  </Text>
+    <div className="gf-chat">
+      {(!isMobile || !showThread) && (
+        <aside className="gf-chat-list">
+          <div className="gf-chat-bar">
+            <strong>对话列表</strong>
+            <Badge status={connected ? 'success' : 'error'} text={connected ? '已连接' : '未连接'} />
+          </div>
+          <div className="gf-chat-scroll">
+            <Spin spinning={loading}>
+              <List
+                split={false}
+                rowKey={chatKey}
+                dataSource={visibleChats}
+                loadMore={loadMore}
+                locale={{ emptyText: '暂无对话' }}
+                renderItem={item => (
+                  <List.Item>
+                    <button
+                      type="button"
+                      className="gf-chat-row"
+                      aria-current={selectedConversation ? chatKey(selectedConversation) === chatKey(item) : false}
+                      onClick={() => selectConversation(item)}
+                    >
+                      <Avatar size={40} src={item.userAvatar} icon={<UserOutlined />} />
+                      <span className="gf-chat-preview">
+                        <strong>{item.userName || item.userId}</strong>
+                        <time>{formatTime(item.lastTime)}</time>
+                        <span>{item.lastMessage || '暂无消息'}</span>
+                        {item.unread > 0 && <Badge count={item.unread} size="small" />}
+                      </span>
+                    </button>
+                  </List.Item>
+                )}
+              />
+            </Spin>
+          </div>
+        </aside>
+      )}
+      {showThread && (
+        <section className="gf-thread">
+          {selectedConversation ? (
+            <>
+              <div className="gf-chat-bar">
+                {isMobile && <Button type="text" icon={<LeftOutlined />} onClick={backToList}>返回</Button>}
+                <div className="gf-chat-contact">
+                  <strong>{selectedConversation.userName || selectedConversation.userId}</strong>
+                  <small>ID {selectedConversation.userId}</small>
                 </div>
               </div>
-
-              {/* 消息列表 */}
-              <Content style={{
-                padding: isMobile ? '8px' : '16px',
-                overflowY: 'auto',
-                background: '#f5f5f5',
-                flex: 1
-              }}>
+              <div className="gf-history">
                 <Spin spinning={messagesLoading}>
-                  {messages.length === 0 ? (
-                    <Empty
-                      description="暂无消息"
-                      style={{ marginTop: 100 }}
-                    />
-                  ) : (
-                    <Space direction="vertical" style={{ width: '100%' }} size="middle">
-                      {messages.map((msg, index) => (
-                        <div
-                          key={index}
-                          style={{
-                            display: 'flex',
-                            justifyContent: msg.direction === 'out' ? 'flex-end' : 'flex-start',
-                            gap: 8
-                          }}
-                        >
-                          {msg.direction === 'in' && (
-                            <Avatar
-                              size={32}
-                              src={selectedConversation.userAvatar}
-                              icon={<UserOutlined />}
-                              style={{ flexShrink: 0 }}
-                            />
-                          )}
-                          <div style={{
-                            display: 'flex',
-                            flexDirection: 'column',
-                            alignItems: msg.direction === 'out' ? 'flex-end' : 'flex-start',
-                            maxWidth: isMobile ? 250 : 400
-                          }}>
-                            <div style={{
-                              padding: '10px 14px',
-                              borderRadius: 12,
-                              background: msg.direction === 'out' ? '#1890ff' : '#fff',
-                              color: msg.direction === 'out' ? '#fff' : '#000',
-                              wordBreak: 'break-word',
-                              fontSize: isMobile ? 13 : 14,
-                              boxShadow: '0 1px 2px rgba(0,0,0,0.1)'
-                            }}>
-                              {msg.content}
-                            </div>
-                            <Text
-                              type="secondary"
-                              style={{ fontSize: '11px', marginTop: 4, display: 'block' }}
-                            >
-                              {formatTime(msg.msgTime || msg.timestamp)}
-                            </Text>
-                          </div>
-                          {msg.direction === 'out' && (
-                            <Avatar
-                              size={32}
-                              icon={<UserOutlined />}
-                              style={{ flexShrink: 0, backgroundColor: '#1890ff' }}
-                            />
-                          )}
-                        </div>
-                      ))}
-                      <div ref={messagesEndRef} />
-                    </Space>
-                  )}
-                </Spin>
-              </Content>
-
-              {/* 输入框 */}
-              <div style={{
-                padding: isMobile ? '8px 12px' : '12px 16px',
-                borderTop: '1px solid #e8e8e8',
-                background: '#fff'
-              }}>
-                <Space.Compact style={{ width: '100%' }}>
-                  <TextArea
-                    value={inputText}
-                    onChange={(e) => setInputText(e.target.value)}
-                    placeholder="输入消息..."
-                    autoSize={{ minRows: 1, maxRows: 4 }}
-                    onPressEnter={(e) => {
-                      if (!e.shiftKey) {
-                        e.preventDefault()
-                        sendMessage()
-                      }
-                    }}
-                  />
-                  <Button
-                    type="primary"
-                    icon={<SendOutlined />}
-                    loading={sending}
-                    onClick={sendMessage}
-                  >
-                    发送
-                  </Button>
-                </Space.Compact>
-              </div>
-            </Layout>
-          ) : (
-            // 移动端对话列表
-            <div style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-              <div style={{ padding: isMobile ? '12px' : '16px', borderBottom: '1px solid #e8e8e8' }}>
-                <Space>
-                  <MessageOutlined />
-                  <Text strong>对话列表</Text>
-                  {connected ? (
-                    <Badge status="success" text="已连接" />
-                  ) : (
-                    <Badge status="error" text="未连接" />
-                  )}
-                </Space>
-              </div>
-
-              <Spin spinning={loading} style={{ flex: 1, overflow: 'auto' }}>
-                <List
-                  dataSource={conversations}
-                  renderItem={(item) => (
-                    <List.Item
-                      key={item.chatId}
-                      style={{
-                        padding: isMobile ? '10px 12px' : '12px 16px',
-                        cursor: 'pointer',
-                        background: selectedConversation?.chatId === item.chatId ? '#e6f7ff' : 'transparent'
-                      }}
-                      onClick={() => selectConversation(item)}
-                    >
-                      <List.Item.Meta
-                        avatar={
-                          <Avatar
-                            size={isMobile ? 36 : 40}
-                            src={item.userAvatar}
-                            icon={!item.userAvatar && <UserOutlined />}
-                          />
-                        }
-                        title={
-                          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                            <Text strong style={{ fontSize: isMobile ? 14 : undefined }}>{item.userName}</Text>
-                            {item.unread > 0 && (
-                              <Badge count={item.unread} size="small" />
-                            )}
-                          </div>
-                        }
-                        description={
-                          <div>
-                            <Text
-                              ellipsis={{ tooltip: item.lastMessage }}
-                              style={{ fontSize: '12px' }}
-                            >
-                              {item.lastMessage || '暂无消息'}
-                            </Text>
-                            <div style={{ fontSize: '11px', color: '#999', marginTop: 4 }}>
-                              {formatTime(item.lastTime ? String(item.lastTime) : undefined)}
-                            </div>
-                          </div>
-                        }
-                      />
-                    </List.Item>
-                  )}
-                />
-              </Spin>
-            </div>
-          )
-        ) : (
-          // 桌面端：左右分栏布局
-          <>
-            <Sider width={300} style={{ background: '#f5f5f5', borderRight: '1px solid #e8e8e8' }}>
-              <div style={{ padding: '16px', borderBottom: '1px solid #e8e8e8' }}>
-                <Space>
-                  <MessageOutlined />
-                  <Text strong>对话列表</Text>
-                  {connected ? (
-                    <Badge status="success" text="已连接" />
-                  ) : (
-                    <Badge status="error" text="未连接" />
-                  )}
-                </Space>
-              </div>
-
-              <Spin spinning={loading}>
-                <List
-                  dataSource={conversations}
-                  renderItem={(item) => (
-                    <List.Item
-                      key={item.chatId}
-                      style={{
-                        padding: '12px 16px',
-                        cursor: 'pointer',
-                        background: selectedConversation?.chatId === item.chatId ? '#e6f7ff' : 'transparent'
-                      }}
-                      onClick={() => selectConversation(item)}
-                    >
-                      <List.Item.Meta
-                        avatar={
-                          <Avatar
-                            size={40}
-                            src={item.userAvatar}
-                            icon={!item.userAvatar && <UserOutlined />}
-                          />
-                        }
-                        title={
-                          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                            <Text strong>{item.userName}</Text>
-                            {item.unread > 0 && (
-                              <Badge count={item.unread} size="small" />
-                            )}
-                          </div>
-                        }
-                        description={
-                          <div>
-                            <Text
-                              ellipsis={{ tooltip: item.lastMessage }}
-                              style={{ fontSize: '12px' }}
-                            >
-                              {item.lastMessage || '暂无消息'}
-                            </Text>
-                            <div style={{ fontSize: '11px', color: '#999', marginTop: 4 }}>
-                              {formatTime(item.lastTime ? String(item.lastTime) : undefined)}
-                            </div>
-                          </div>
-                        }
-                      />
-                    </List.Item>
-                  )}
-                />
-              </Spin>
-            </Sider>
-
-            {/* 右侧消息区域 */}
-            <Layout>
-              {selectedConversation ? (
-                <>
-                  {/* 头部 */}
-                  <div style={{
-                    padding: '12px 16px',
-                    borderBottom: '1px solid #e8e8e8',
-                    background: '#fafafa'
-                  }}>
-                    <Space>
-                      <Avatar
-                        size={32}
-                        src={selectedConversation.userAvatar}
-                        icon={!selectedConversation.userAvatar && <UserOutlined />}
-                      />
+                  {messages.length === 0 && !messagesLoading && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无消息" />}
+                  {messages.map((msg, index) => (
+                    <div className="gf-message" data-side={msg.direction} key={msg.id ?? 'local-' + index}>
+                      {msg.direction === 'in' && <Avatar src={selectedConversation.userAvatar} icon={<UserOutlined />} />}
                       <div>
-                        <Text strong>{selectedConversation.userName}</Text>
-                        <br />
-                        <Text type="secondary" style={{ fontSize: '12px' }}>
-                          {selectedConversation.userId}
-                        </Text>
+                        <div className="gf-bubble">{msg.content}</div>
+                        <time>{formatTime(msg.msgTime || msg.timestamp)}</time>
                       </div>
-                    </Space>
-                  </div>
-
-                  {/* 消息列表 */}
-                  <Content style={{
-                    padding: '16px',
-                    overflowY: 'auto',
-                    background: '#f5f5f5'
-                  }}>
-                    <Spin spinning={messagesLoading}>
-                      {messages.length === 0 ? (
-                        <Empty
-                          description="暂无消息"
-                          style={{ marginTop: 100 }}
-                        />
-                      ) : (
-                        <Space direction="vertical" style={{ width: '100%' }} size="middle">
-                          {messages.map((msg, index) => (
-                            <div
-                              key={index}
-                              style={{
-                                display: 'flex',
-                                justifyContent: msg.direction === 'out' ? 'flex-end' : 'flex-start',
-                                gap: 8
-                              }}
-                            >
-                              {msg.direction === 'in' && (
-                                <Avatar
-                                  size={32}
-                                  src={selectedConversation.userAvatar}
-                                  icon={<UserOutlined />}
-                                  style={{ flexShrink: 0 }}
-                                />
-                              )}
-                              <div style={{
-                                display: 'flex',
-                                flexDirection: 'column',
-                                alignItems: msg.direction === 'out' ? 'flex-end' : 'flex-start',
-                                maxWidth: 400
-                              }}>
-                                <div style={{
-                                  padding: '10px 14px',
-                                  borderRadius: 12,
-                                  background: msg.direction === 'out' ? '#1890ff' : '#fff',
-                                  color: msg.direction === 'out' ? '#fff' : '#000',
-                                  wordBreak: 'break-word',
-                                  fontSize: 14,
-                                  boxShadow: '0 1px 2px rgba(0,0,0,0.1)'
-                                }}>
-                                  {msg.content}
-                                </div>
-                                <Text
-                                  type="secondary"
-                                  style={{ fontSize: '11px', marginTop: 4, display: 'block' }}
-                                >
-                                  {formatTime(msg.msgTime || msg.timestamp)}
-                                </Text>
-                              </div>
-                              {msg.direction === 'out' && (
-                                <Avatar
-                                  size={32}
-                                  icon={<UserOutlined />}
-                                  style={{ flexShrink: 0, backgroundColor: '#1890ff' }}
-                                />
-                              )}
-                            </div>
-                          ))}
-                          <div ref={messagesEndRef} />
-                        </Space>
-                      )}
-                    </Spin>
-                  </Content>
-
-                  {/* 输入框 */}
-                  <div style={{
-                    padding: '12px 16px',
-                    borderTop: '1px solid #e8e8e8',
-                    background: '#fff'
-                  }}>
-                    <Space.Compact style={{ width: '100%' }}>
-                      <TextArea
-                        value={inputText}
-                        onChange={(e) => setInputText(e.target.value)}
-                        placeholder="输入消息..."
-                        autoSize={{ minRows: 1, maxRows: 4 }}
-                        onPressEnter={(e) => {
-                          if (!e.shiftKey) {
-                            e.preventDefault()
-                            sendMessage()
-                          }
-                        }}
-                      />
-                      <Button
-                        type="primary"
-                        icon={<SendOutlined />}
-                        loading={sending}
-                        onClick={sendMessage}
-                      >
-                        发送
-                      </Button>
-                    </Space.Compact>
-                  </div>
-                </>
-              ) : (
-                <div style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  height: '100%',
-                  background: '#f5f5f5'
-                }}>
-                  <Empty description="选择一个对话开始聊天" />
-                </div>
-              )}
-            </Layout>
-          </>
-        )}
-      </Layout>
+                    </div>
+                  ))}
+                  <div ref={messagesEndRef} />
+                </Spin>
+              </div>
+              <div className="gf-compose">
+                <TextArea
+                  aria-label="消息内容"
+                  value={inputText}
+                  readOnly={sending}
+                  onChange={e => setInputText(e.target.value)}
+                  placeholder="输入消息…"
+                  autoSize={{ minRows: 1, maxRows: 4 }}
+                  onPressEnter={e => {
+                    if (!e.shiftKey && !e.nativeEvent.isComposing) {
+                      e.preventDefault()
+                      sendMessage()
+                    }
+                  }}
+                />
+                <Button type="primary" icon={<SendOutlined />} loading={sending}
+                  disabled={!inputText.trim()} onClick={sendMessage}>发送</Button>
+              </div>
+            </>
+          ) : (
+            <div className="gf-chat-empty">
+              <MessageOutlined />
+              选择一个对话开始聊天
+            </div>
+          )}
+        </section>
+      )}
     </div>
   )
 }

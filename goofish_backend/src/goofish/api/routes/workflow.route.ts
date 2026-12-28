@@ -34,13 +34,13 @@ export function createWorkflowRoutes() {
   // 创建流程
   app.post("/", async (c) => {
     const body = await c.req.json();
-    const { name, description, definition, isDefault } = body;
+    const { name, description, definition, isDefault, enabled } = body;
 
     if (!name || !definition) {
       return c.json({ error: "缺少必要参数" }, 400);
     }
 
-    const id = createWorkflow({ name, description, definition, isDefault });
+    const id = createWorkflow({ name, description, definition, isDefault, enabled });
     return c.json({ success: true, id });
   });
 

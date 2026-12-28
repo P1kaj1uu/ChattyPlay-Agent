@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { messageStore } from "../stores/message.store";
-import { getAllMessagesCount } from "../../db/conversation.repository";
+import { getEnabledAccountMessageCount } from "../../db/conversation.repository";
 import type { ClientManager } from "../../websocket/client.manager";
 
 export function createStatusRoutes(
@@ -22,7 +22,7 @@ export function createStatusRoutes(
     return c.json({
       clients: clientManager.getStatus(),
       activeCount: clientManager.getActiveCount(),
-      messageCount: getAllMessagesCount(),
+      messageCount: getEnabledAccountMessageCount(),
     });
   });
 

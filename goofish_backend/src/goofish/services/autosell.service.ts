@@ -112,8 +112,10 @@ async function executeDelivery(
 export async function processAutoSell(
   accountId: string,
   orderId: string,
-  itemId?: string,
-  triggerOn: "paid" | "confirmed" = "paid",
+  itemId: string | undefined,
+  triggerOn: "paid" | "confirmed",
+  deliver: (content: string) => Promise<boolean>,
+  ruleId: number,
 ): Promise<DeliveryResult & { ruleName?: string }> {
   // 检查是否已发货
   if (hasDelivered(orderId)) {
@@ -123,7 +125,7 @@ export async function processAutoSell(
 
   // 获取匹配的规则
   const rules = getEnabledAutoSellRules(accountId, itemId);
-  const matchedRule = rules.find((r) => r.triggerOn === triggerOn);
+  const matchedRule = rules.find((r) => r.id === ruleId && r.triggerOn === triggerOn);
 
   if (!matchedRule) {
     logger.debug(`订单 ${orderId} 无匹配的自动发货规则`);
@@ -141,7 +143,16 @@ export async function processAutoSell(
 
   // 执行发货
   const context = { orderId, accountId, itemId: itemId || "" };
-  const result = await executeDelivery(matchedRule, orderId, context);
+  let result = await executeDelivery(matchedRule, orderId, context);
+  if (result.success) {
+    try {
+      if (!result.content?.trim() || !(await deliver(result.content))) {
+        result = { ...result, success: false, error: "发货内容为空或消息发送失败" };
+      }
+    } catch {
+      result = { ...result, success: false, error: "发送发货消息失败" };
+    }
+  }
 
   // 记录发货日志
   addDeliveryLog({
