@@ -12,7 +12,7 @@
 
 ## 📄 免责声明
 
-### 本项目提供AI相关功能、音乐、影视解析及下载、实时黄金及K线图、动漫漫画、Hugging Face论文、Latex和Markdown编辑、本地/SSH终端、思维导图、闲鱼助手、2D/3D演唱会座位、实时新闻资讯和ChatGPT相关服务，仅供学习使用，请勿用于任何商业用途。如你有更好的想法、建议、或不解的问题，欢迎提PR或Issues！如有侵权，请联系我！
+### 本项目提供AI相关功能、音乐、影视解析及下载、实时黄金及K线图、动漫漫画、Hugging Face论文、Latex和Markdown编辑、本地/SSH终端、思维导图、闲鱼助手、2D/3D演唱会座位、考公题库试卷、实时新闻资讯和ChatGPT相关服务，仅供学习使用，请勿用于任何商业用途。如你有更好的想法、建议、或不解的问题，欢迎提PR或Issues！如有侵权，请联系我！
 
 > License：ChattyPlay-Agent is licensed under the Apache-2.0 License. See the [LICENSE](https://github.com/P1kaj1uu/ChattyPlay-Agent/blob/master/LICENSE) file for more information.
 
@@ -39,6 +39,7 @@
 
 ## 📖 版本迭代
 
+- v5.6新增考公题库与试卷模块，支持题目分类管理、手动/自动组卷、在线作答与自动判分，输出错题报告与能力雷达图，并支持试卷导出PDF（2026.12.28-2026.12.31）
 - v5.5重构助手模块，新增本机/SSH终端、完善AI相关功能和游戏，并修改其他bug（2026.12.4-2026.12.7）
 - v5.4新增演唱会座位2D和3D视角查看、筛选场馆等功能，并且修改存在的bug（2026.10.26-2026.11.2）
 - v5.3新增新闻资讯功能，可查看最新动态和公告（2026.9.20-2026.9.21灰度测试，2026.9.22全量上线）
@@ -76,7 +77,7 @@
 - v1.1版本优化观看页面的提示内容（2023.1.7上午）
 - v1.0版本已完成（2023.1.7凌晨）
 
-## 最新版本V5.5（推荐）
+## 最新版本V5.6（推荐）
 
 > 本地调试时，可注释掉限制调用控制台的代码。参照说明修改package.json、email.config.js、index.html、.env.development、.env.production和docker-compose.yml文件。
 
@@ -346,6 +347,12 @@
 
 <img width="1470" height="793" alt="Image" src="https://github.com/user-attachments/assets/f2502814-f88b-44ee-94a3-47b0180b6e1e" />
 <img width="487" height="716" alt="Image" src="https://github.com/user-attachments/assets/a4d1de7e-6375-4d4d-b10c-749c14b21449" />
+
+- ### 考公题库试卷
+
+<img width="1470" height="714" alt="image" src="https://github.com/user-attachments/assets/32f8a40e-e12b-4c73-bfec-4461f51ab470" />
+<img width="1470" height="718" alt="image" src="https://github.com/user-attachments/assets/9e6604d1-c230-4f57-a839-44bfbd89d399" />
+<img width="489" height="713" alt="image" src="https://github.com/user-attachments/assets/e034fc52-a35c-4359-80f1-007073a9e55d" />
 
 - ### 文生图页面
 
